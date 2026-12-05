@@ -66,6 +66,8 @@ export class PedidoDetalheDto {
     modalidadeEntrega?: string;
     enderecoEntregaId?: number;
     desconto?: number;
+    // Frete/taxa de entrega que já compõe o valorTotal (PedidoEntity.valorTaxaEntrega no apollo-api).
+    valorTaxaEntrega?: number;
     valorTotal?: number;
     previsaoDeEntrega?: string;
     situacaoEntrega?: string;

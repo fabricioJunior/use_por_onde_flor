@@ -43,6 +43,9 @@
         @if (p.desconto) {
         <p>Desconto total: {{ formatarPreco(p.desconto) }}</p>
         }
+        @if (p.valorTaxaEntrega) {
+        <p>Taxa de entrega: {{ formatarPreco(p.valorTaxaEntrega) }}</p>
+        }
         <p class="pedido-total">Total: {{ formatarPreco(p.valorTotal) }}</p>
     </section>
 
