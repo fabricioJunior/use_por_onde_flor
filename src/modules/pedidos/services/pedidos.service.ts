@@ -1,3 +1,4 @@
+import { ContatoCliente } from "../../core/common_components/confirmar_contato/confirmar-contato.component";
 import { Injectable } from "@angular/core";
 import { firstValueFrom } from "rxjs";
 import { PedidosDataSource } from "../data/pedidos.data.source";
@@ -27,6 +28,14 @@ export class PedidosService {
 
     opcoesPagamento(id: number, token: string): Promise<OpcoesPagamentoPublicoDto> {
         return firstValueFrom(this.pedidoPublicoDataSource.opcoesPagamento(id, token));
+    }
+
+    contatoDoCliente(id: number, token: string): Promise<ContatoCliente> {
+        return firstValueFrom(this.pedidoPublicoDataSource.cliente(id, token));
+    }
+
+    atualizarContatoDoCliente(id: number, token: string, dados: { nome?: string; email?: string; telefone?: string }): Promise<ContatoCliente> {
+        return firstValueFrom(this.pedidoPublicoDataSource.atualizarCliente(id, token, dados));
     }
 
     escolherPagamento(id: number, token: string, formaDePagamentoId: number): Promise<PagamentoEscolhidoDto> {
