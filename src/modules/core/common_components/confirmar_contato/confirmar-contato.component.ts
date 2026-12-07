@@ -85,9 +85,9 @@ export class ConfirmarContatoComponent implements OnInit {
         }
     }
 
-    editar() {
+    editar(aviso = '') {
         this.editando.set(true);
-        this.aviso.set('');
+        this.aviso.set(aviso);
         this.confirmadoChange.emit(false);
     }
 
