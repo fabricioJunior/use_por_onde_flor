@@ -143,7 +143,7 @@
                 <form [formGroup]="enderecoForm" class="checkout-form">
                     <div class="pof-field">
                         <label>CEP</label>
-                        <input formControlName="cep">
+                        <input formControlName="cep" inputmode="numeric" maxlength="9" autocomplete="postal-code" placeholder="00000-000" (input)="mascararCep($event)">
                     </div>
                     <div class="pof-field">
                         <label>Logradouro</label>
