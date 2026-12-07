@@ -357,11 +357,19 @@ export class CheckoutPage implements OnInit, OnDestroy {
         this.freteSelecionado.set(opcao);
     }
 
+    /** Só dígitos, no formato 00000-000 (mesma máscara da página do produto). */
+    mascararCep(evento: Event): void {
+        const digitos = (evento.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 8);
+        this.enderecoForm.get('cep')!.setValue(digitos.length > 5 ? `${digitos.slice(0, 5)}-${digitos.slice(5)}` : digitos);
+    }
+
     private async calcularFrete(cepBruto: string | null | undefined): Promise<void> {
         const cep = (cepBruto ?? '').trim();
         this.erroFrete.set('');
 
         if (!CEP_VALIDO.test(cep)) {
+            // Sem isto, voltar ao último CEP cotado cai no "mesmo CEP" abaixo e o frete nunca reaparece.
+            this.ultimoCepCotado = '';
             this.opcoesFrete.set([]);
             this.freteSelecionado.set(null);
             return;
