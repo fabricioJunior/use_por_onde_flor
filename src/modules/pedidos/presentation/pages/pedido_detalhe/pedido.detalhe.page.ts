@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnInit, signal } from "@angular/core";
+import { Component, OnInit, ViewChild, signal } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import { HttpErrorResponse } from "@angular/common/http";
 import { ClipboardModule } from "@angular/cdk/clipboard";
@@ -12,11 +12,12 @@ import { ToastService } from "../../../../loja/presentation/components/ui/toast/
 import { pedidoFoiEntregue, situacaoPedidoLabel } from "../../../utils/pedido-situacao.util";
 import { descricaoVariacao } from "../../../../loja/presentation/utils/variacao-apresentacao.util";
 import { MetaPixelService } from "../../../../core/meta-pixel/meta-pixel.service";
+import { ConfirmarContatoComponent, FonteContato } from "../../../../core/common_components/confirmar_contato/confirmar-contato.component";
 
 @Component({
     selector: 'pedido-detalhe-page',
     standalone: true,
-    imports: [CommonModule, HeaderComponent, FooterComponent, ClipboardModule],
+    imports: [CommonModule, HeaderComponent, FooterComponent, ClipboardModule, ConfirmarContatoComponent],
     templateUrl: './pedido.detalhe.page.html',
     styleUrl: './pedido.detalhe.page.css',
 })
@@ -25,6 +26,13 @@ export class PedidoDetalhePage implements OnInit {
     loading = signal(true);
     naoEncontrado = signal(false);
     erro = signal(false);
+    // Dados de contato conferidos: o telefone recebe o código de confirmação da InfinityPay, então só libera o pagamento com número válido.
+    contatoConfirmado = signal(false);
+    @ViewChild(ConfirmarContatoComponent) contato?: ConfirmarContatoComponent;
+    fonteContato: FonteContato = {
+        carregar: () => this.pedidosService.contatoDoCliente(this.id, this.token!),
+        salvar: (dados) => this.pedidosService.atualizarContatoDoCliente(this.id, this.token!, dados),
+    };
     pedido = signal<PedidoDetalheDto | null>(null);
     pagamentoConcluido = signal(false);
     reenviandoEmail = signal(false);
@@ -158,7 +166,14 @@ export class PedidoDetalhePage implements OnInit {
             await this.carregarOpcoesPagamento();
         } catch (error) {
             console.error('Erro ao escolher a forma de pagamento', error);
-            this.toastService.show('Não foi possível gerar o pagamento. Tente novamente.', 'error');
+            const mensagem = (error as HttpErrorResponse)?.error?.message;
+            if (typeof mensagem === 'string' && mensagem.includes('TELEFONE_INVALIDO')) {
+                this.contatoConfirmado.set(false);
+                this.contato?.editar('Não conseguimos gerar o pagamento: seu telefone está ausente ou inválido. Corrija abaixo (DDD + número) e escolha a forma de pagamento novamente.');
+                this.toastService.show('Atualize seu telefone para gerar o pagamento. O código de confirmação chega por SMS nesse número.', 'error');
+            } else {
+                this.toastService.show('Não foi possível gerar o pagamento. Tente novamente.', 'error');
+            }
         } finally {
             this.escolhendoForma.set(false);
         }

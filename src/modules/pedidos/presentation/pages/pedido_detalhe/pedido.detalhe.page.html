@@ -111,8 +111,10 @@
             @if (!temCobranca && p.desconto) {
             <p class="pedido-escolha-aviso">Este pedido tem desconto de {{ formatarPreco(p.desconto) }}, válido só para a forma de pagamento combinada com o vendedor. Para pagar com o desconto, peça a ele para gerar o pagamento. Se escolher outra forma, o desconto deixa de valer.</p>
             }
+            <h3>Confira seus dados</h3>
+            <pof-confirmar-contato [fonte]="fonteContato" (confirmadoChange)="contatoConfirmado.set($event)" />
             @for (forma of opcoes.formas; track forma.formaDePagamentoId) {
-            <button type="button" class="pedido-escolha-opcao" [disabled]="escolhendoForma()" (click)="escolherForma(forma)">
+            <button type="button" class="pedido-escolha-opcao" [disabled]="escolhendoForma() || !contatoConfirmado()" (click)="escolherForma(forma)">
                 <span>{{ forma.descricao }}@if (forma.definidaPeloVendedor) { · combinado com o vendedor }</span>
                 <strong>{{ formatarPreco(forma.valor) }}</strong>
                 @if (forma.desconto > 0) {
