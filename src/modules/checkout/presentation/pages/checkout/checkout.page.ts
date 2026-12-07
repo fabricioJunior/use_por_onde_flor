@@ -1,5 +1,5 @@
 import { CommonModule } from "@angular/common";
-import { Component, OnDestroy, OnInit, computed, signal } from "@angular/core";
+import { Component, OnDestroy, OnInit, ViewChild, computed, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Router, RouterLink } from "@angular/router";
@@ -118,6 +118,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
     emailContaAusente = false;
     // Cliente logado: dados de contato conferidos (telefone/e-mail válidos) na tela -- sem isso o código da InfinityPay não chega.
     contatoConfirmado = signal(false);
+    @ViewChild(ConfirmarContatoComponent) contato?: ConfirmarContatoComponent;
     fonteContato: FonteContato = {
         carregar: () => firstValueFrom(this.contatoDataSource.buscar()),
         salvar: async (dados) => {
@@ -761,6 +762,15 @@ export class CheckoutPage implements OnInit, OnDestroy {
                     ? 'Poxa! Esse produto foi comprado por outra pessoa há pouco e não está mais disponível.'
                     : 'Alguém está comprando esse produto agora. Ele pode voltar ao estoque em alguns instantes, se o pagamento não for confirmado.',
             );
+            return;
+        }
+
+        // API recusou gerar o pagamento: telefone do cadastro ausente/inválido (a InfinityPay envia o código por SMS para ele).
+        if (typeof corpo?.message === 'string' && corpo.message.includes('TELEFONE_INVALIDO')) {
+            this.contatoConfirmado.set(false);
+            this.contato?.editar('Não conseguimos gerar o pagamento: seu telefone está ausente ou inválido. Corrija abaixo (DDD + número) e finalize novamente.');
+            this.erro.set('Atualize seu telefone em "Confira seus dados" para gerar o pagamento. O código de confirmação chega por SMS nesse número.');
+            document.getElementById('confira-dados')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
             return;
         }
 
