@@ -27,6 +27,9 @@ import { descricaoVariacao } from "../../../../loja/presentation/utils/variacao-
 import { FilledButtonComponent } from "../../../../core/common_components/filled.button.component";
 import { PofLoaderComponent } from "../../../../core/common_components/pof_loader/pof.loader.component";
 import { MetaPixelService } from "../../../../core/meta-pixel/meta-pixel.service";
+import { ConfirmarContatoComponent, FonteContato } from "../../../../core/common_components/confirmar_contato/confirmar-contato.component";
+import { telefoneBrValidator } from "../../../../core/telefone-br";
+import { ContatoDataSource } from "../../../data/contato.data.source";
 
 const CEP_VALIDO = /^\d{5}-?\d{3}$/;
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,7 +44,7 @@ function cpfValidator(control: { value: string }) {
 @Component({
     selector: 'checkout-page',
     standalone: true,
-    imports: [CommonModule, RouterLink, ReactiveFormsModule, FormsModule, NgxMaskDirective, ClipboardModule, ButtonComponent, HeaderComponent, FilledButtonComponent, PofLoaderComponent],
+    imports: [CommonModule, RouterLink, ReactiveFormsModule, FormsModule, NgxMaskDirective, ClipboardModule, ButtonComponent, HeaderComponent, FilledButtonComponent, PofLoaderComponent, ConfirmarContatoComponent],
     templateUrl: './checkout.page.html',
     styleUrl: './checkout.page.css',
     providers: [provideNgxMask()],
@@ -113,6 +116,16 @@ export class CheckoutPage implements OnInit, OnDestroy {
     // de garantir e-mail valido pro gateway de pagamento e' bloquear aqui antes de seguir --
     // mudar o e-mail da conta exige o fluxo de verificacao (fora do escopo do checkout).
     emailContaAusente = false;
+    // Cliente logado: dados de contato conferidos (telefone/e-mail válidos) na tela -- sem isso o código da InfinityPay não chega.
+    contatoConfirmado = signal(false);
+    fonteContato: FonteContato = {
+        carregar: () => firstValueFrom(this.contatoDataSource.buscar()),
+        salvar: async (dados) => {
+            const salvo = await firstValueFrom(this.contatoDataSource.atualizar(dados));
+            this.atualizarUsuarioDaSessao(dados.nome, dados.email, dados.telefone);
+            return salvo;
+        },
+    };
 
     opcoesFrete = signal<OpcaoFreteDto[]>([]);
     freteSelecionado = signal<OpcaoFreteDto | null>(null);
@@ -165,6 +178,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
         public router: Router,
         private metaPixel: MetaPixelService,
         private cepLocal: CepLocalService,
+        private contatoDataSource: ContatoDataSource,
     ) {
         this.autenticado = this.autenticacaoService.estaAutenticado();
         if (this.autenticado) {
@@ -183,7 +197,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
             nome: ['', Validators.required],
             documento: ['', [Validators.required, cpfValidator]],
             email: ['', [Validators.required, Validators.email]],
-            telefone: ['', Validators.required],
+            telefone: ['', [Validators.required, telefoneBrValidator]],
         });
 
         this.enderecoForm = this.formBuilder.group({
@@ -456,6 +470,14 @@ export class CheckoutPage implements OnInit, OnDestroy {
 
     // Reaproveitada pelo botão (desabilita) e pela lista de avisos (explica o que falta) -- mesma
     // regra em um lugar só, senão os dois podem divergir silenciosamente.
+    private atualizarUsuarioDaSessao(nome: string, email: string, telefone: string) {
+        const usuario = this.localStorageService.get<UsuarioDto>('usuario_da_sessao') as UsuarioDto | null;
+        if (usuario) {
+            this.localStorageService.set('usuario_da_sessao', { ...usuario, nome, email, telefone });
+        }
+        this.emailContaAusente = false;
+    }
+
     pendencias(): string[] {
         if (this.itens().length === 0 || this.lojaFechada()) {
             return [];
@@ -465,8 +487,8 @@ export class CheckoutPage implements OnInit, OnDestroy {
 
         if (!this.autenticado) {
             pendencias.push(...this.camposInvalidos(this.clienteForm));
-        } else if (this.emailContaAusente) {
-            pendencias.push('Seu cadastro não tem um e-mail válido. Atualize seu cadastro para continuar.');
+        } else if (!this.contatoConfirmado()) {
+            pendencias.push('Confira seus dados de contato (telefone com DDD e e-mail válidos) para continuar.');
         }
 
         if (this.modalidadeEntrega() === 'entrega') {
