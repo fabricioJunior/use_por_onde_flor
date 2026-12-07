@@ -79,16 +79,15 @@
                     </div>
                     <div class="pof-field">
                         <label>Telefone</label>
-                        <input mask="(00) 00000-0000" formControlName="telefone">
+                        <input mask="(00) 00000-0000" inputmode="numeric" formControlName="telefone" placeholder="(86) 99999-0000">
+                        <small>O código de confirmação do pagamento chega por SMS neste número.</small>
                     </div>
                 </form>
             </section>
-            } @else if (emailContaAusente) {
-            <section class="checkout-secao">
-                <p class="checkout-aviso">
-                    Seu cadastro não tem um e-mail válido, e ele é necessário pra gerar o pagamento.
-                    Entre em contato com a loja para atualizar seu cadastro antes de continuar a compra.
-                </p>
+            } @else {
+            <section class="checkout-secao" id="confira-dados">
+                <h2>Confira seus dados</h2>
+                <pof-confirmar-contato [fonte]="fonteContato" (confirmadoChange)="contatoConfirmado.set($event)" />
             </section>
             }
 
