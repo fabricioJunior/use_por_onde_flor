@@ -49,6 +49,10 @@ export const serverRoutes: ServerRoute[] = [
     renderMode: RenderMode.Client,
   },
   {
+    path: 'links',
+    renderMode: RenderMode.Client,
+  },
+  {
     path: 'carrinho',
     renderMode: RenderMode.Client,
   },

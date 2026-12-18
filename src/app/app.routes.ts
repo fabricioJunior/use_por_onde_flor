@@ -127,6 +127,11 @@ export const routes: Routes = [
         path: 'loja/lista/:id', component: LojaListaPage,
     },
     {
+        // Página de links da loja (bio do Instagram) -- público; botões vêm do admin.
+        path: 'links',
+        loadComponent: () => import('../modules/links/presentation/pages/links/links.page').then(m => m.LinksPage),
+    },
+    {
         path: 'carrinho', component: CarrinhoPage,
     },
     {
