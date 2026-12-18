@@ -1,0 +1,32 @@
+<main class="links">
+    <app-logo [altura]="96"></app-logo>
+    <p class="links-assinatura">Combine. Recombine. Viva.</p>
+
+    @if (carregando()) {
+        <p class="links-aviso">Carregando…</p>
+    } @else if (erro()) {
+        <p class="links-aviso">Não foi possível carregar os links agora. <a routerLink="/loja">Ir para a loja</a></p>
+    } @else {
+        <nav class="links-lista" aria-label="Links da loja">
+            @for (link of links(); track $index) {
+                @if (interno(link)) {
+                    <a class="links-botao" [routerLink]="link.url">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            @for (d of tracos(link.icone); track d) { <path [attr.d]="d" /> }
+                        </svg>
+                        <span>{{ link.titulo }}</span>
+                    </a>
+                } @else {
+                    <a class="links-botao" [href]="link.url" target="_blank" rel="noopener noreferrer">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            @for (d of tracos(link.icone); track d) { <path [attr.d]="d" /> }
+                        </svg>
+                        <span>{{ link.titulo }}</span>
+                    </a>
+                }
+            } @empty {
+                <a class="links-botao" routerLink="/loja"><span>Conhecer a loja</span></a>
+            }
+        </nav>
+    }
+</main>
