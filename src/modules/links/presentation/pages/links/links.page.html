@@ -1,32 +1,86 @@
-<main class="links">
-    <app-logo [altura]="96"></app-logo>
-    <p class="links-assinatura">Combine. Recombine. Viva.</p>
+<div class="lk">
+    <!-- Desktop: painel oliva-escura fixo à esquerda (mesma linguagem do login/cadastro). -->
+    <aside class="lk-painel">
+        <app-logo variante="negativa" [altura]="30"></app-logo>
 
-    @if (carregando()) {
-        <p class="links-aviso">Carregando…</p>
-    } @else if (erro()) {
-        <p class="links-aviso">Não foi possível carregar os links agora. <a routerLink="/loja">Ir para a loja</a></p>
-    } @else {
-        <nav class="links-lista" aria-label="Links da loja">
-            @for (link of links(); track $index) {
-                @if (interno(link)) {
-                    <a class="links-botao" [routerLink]="link.url">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            @for (d of tracos(link.icone); track d) { <path [attr.d]="d" /> }
-                        </svg>
-                        <span>{{ link.titulo }}</span>
+        <div class="lk-painel-texto">
+            <h1 class="lk-painel-frase">Seu guarda-roupa mais inteligente.</h1>
+            <p class="lk-painel-pilares">Versatilidade · Qualidade · Estilo inteligente</p>
+        </div>
+
+        <p class="lk-painel-assinatura">Combine. Recombine. Viva.</p>
+
+        <app-traco class="lk-painel-traco" d="M-4,88 C18,70 34,98 54,80 C72,62 86,82 104,64"
+            variante="sobre-escuro" [opacidade]="0.45" animacao="desenha"></app-traco>
+    </aside>
+
+    <main class="lk-conteudo">
+        <!-- Mobile: cabeçalho creme com o traço sálvia atravessando. -->
+        <header class="lk-topo">
+            <app-traco class="lk-topo-traco" d="M-6,78 C16,52 32,98 54,66 C74,38 88,70 106,44"
+                variante="clara" [opacidade]="0.55" animacao="desenha" [mobile]="true"></app-traco>
+            <app-logo [altura]="24"></app-logo>
+            <p class="lk-topo-frase">Seu guarda-roupa mais inteligente.</p>
+        </header>
+
+        <section class="lk-bloco">
+            <h2 class="lk-titulo">Por onde você quer ir?</h2>
+
+            @if (carregando()) {
+                <div class="lk-lista" aria-hidden="true">
+                    @for (i of [1, 2, 3, 4]; track i) { <span class="lk-esqueleto"></span> }
+                </div>
+            } @else if (erro()) {
+                <div class="lk-erro">
+                    <p>Não foi possível carregar os links agora.</p>
+                    <a class="lk-botao lk-botao--destaque" routerLink="/loja">
+                        <span class="lk-icone"><svg viewBox="0 0 24 24" aria-hidden="true">
+                            @for (d of tracos('loja'); track d) { <path [attr.d]="d" /> }
+                        </svg></span>
+                        <span class="lk-rotulo">Ir para a loja</span>
+                        <svg class="lk-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                     </a>
-                } @else {
-                    <a class="links-botao" [href]="link.url" target="_blank" rel="noopener noreferrer">
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                            @for (d of tracos(link.icone); track d) { <path [attr.d]="d" /> }
-                        </svg>
-                        <span>{{ link.titulo }}</span>
-                    </a>
-                }
-            } @empty {
-                <a class="links-botao" routerLink="/loja"><span>Conhecer a loja</span></a>
+                </div>
+            } @else {
+                <nav class="lk-lista" aria-label="Links da Por Onde Flor">
+                    @for (link of links(); track $index; let primeiro = $first) {
+                        <ng-template #conteudo>
+                            <span class="lk-icone"><svg viewBox="0 0 24 24" aria-hidden="true">
+                                @for (d of tracos(link.icone); track d) { <path [attr.d]="d" /> }
+                            </svg></span>
+                            <span class="lk-rotulo">{{ link.titulo }}</span>
+                            <svg class="lk-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                        </ng-template>
+
+                        @if (interno(link)) {
+                            <a class="lk-botao" [class.lk-botao--destaque]="primeiro" [routerLink]="link.url"
+                                [style.animation-delay.ms]="$index * 60">
+                                <ng-container [ngTemplateOutlet]="conteudo"></ng-container>
+                            </a>
+                        } @else {
+                            <a class="lk-botao" [class.lk-botao--destaque]="primeiro" [href]="link.url"
+                                [attr.target]="novaAba(link) ? '_blank' : null"
+                                [attr.rel]="novaAba(link) ? 'noopener noreferrer' : null"
+                                [style.animation-delay.ms]="$index * 60">
+                                <ng-container [ngTemplateOutlet]="conteudo"></ng-container>
+                            </a>
+                        }
+                    } @empty {
+                        <a class="lk-botao lk-botao--destaque" routerLink="/loja">
+                            <span class="lk-icone"><svg viewBox="0 0 24 24" aria-hidden="true">
+                                @for (d of tracos('loja'); track d) { <path [attr.d]="d" /> }
+                            </svg></span>
+                            <span class="lk-rotulo">Conhecer a loja</span>
+                            <svg class="lk-seta" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                        </a>
+                    }
+                </nav>
             }
-        </nav>
-    }
-</main>
+        </section>
+
+        <footer class="lk-rodape">
+            <p class="lk-rodape-assinatura">Combine. Recombine. Viva.</p>
+            <p class="lk-rodape-marca">Por Onde Flor</p>
+        </footer>
+    </main>
+</div>
