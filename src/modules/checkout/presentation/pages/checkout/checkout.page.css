@@ -402,3 +402,10 @@ h2 {
 .checkout-cupom-input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; font: inherit; text-transform: uppercase; }
 .checkout-cupom-aplicar, .checkout-cupom-remover { padding: 10px 14px; border: 1px solid currentColor; border-radius: 8px; background: transparent; font: inherit; cursor: pointer; }
 .checkout-cupom-aplicar:disabled, .checkout-cupom-remover:disabled { opacity: 0.5; cursor: default; }
+
+.checkout-retorno {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}

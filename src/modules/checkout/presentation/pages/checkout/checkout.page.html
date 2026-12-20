@@ -166,11 +166,27 @@
                         @for (opcao of opcoesFrete(); track opcao.serviceId) {
                         <button type="button" class="opcao frete" [class.ativo]="freteSelecionado()?.serviceId === opcao.serviceId"
                             (click)="selecionarFrete(opcao)">
-                            <span>{{ opcao.carrier }} - {{ opcao.service }}</span>
-                            <span>{{ formatarPreco(opcao.customPrice ?? opcao.price) }} · {{ opcao.customDeliveryTime ?? opcao.deliveryTime }} dias úteis</span>
+                            <span>{{ tituloFrete(opcao) }}</span>
+                            <span>{{ formatarPreco(opcao.customPrice ?? opcao.price) }} · {{ prazoFrete(opcao) }}</span>
                         </button>
                         }
                     </div>
+                    @if (ehMotoboy(freteSelecionado())) {
+                    <label class="checkout-retorno">
+                        <input type="checkbox" [checked]="retornoEntregador()" (change)="alternarRetorno($any($event.target).checked)">
+                        Preciso que o entregador retorne
+                    </label>
+                    @if (localizacao()) {
+                    <p class="checkout-hint">Localização compartilhada.</p>
+                    } @else {
+                    <button type="button" class="checkout-link" [disabled]="obtendoLocalizacao()" (click)="compartilharLocalizacao()">
+                        {{ obtendoLocalizacao() ? 'Obtendo localização...' : 'Compartilhar minha localização' }}
+                    </button>
+                    @if (localizacaoFalhou()) {
+                    <p class="checkout-hint">Não conseguimos sua localização. Depois de finalizar, envie sua localização pelo WhatsApp para agilizar a entrega.</p>
+                    }
+                    }
+                    }
                     } @else {
                     <p class="checkout-hint">Informe o CEP acima pra calcular o frete.</p>
                     }

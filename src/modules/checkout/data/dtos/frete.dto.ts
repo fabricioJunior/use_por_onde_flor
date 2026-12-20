@@ -8,6 +8,7 @@ export interface OpcaoFreteDto {
     customPrice?: number;
     deliveryTime: number;
     customDeliveryTime?: number;
+    raw?: unknown;
 }
 
 export interface CotarFreteItemDto {
@@ -18,4 +19,8 @@ export interface CotarFreteItemDto {
 export interface CotarFreteRequestDto {
     itens: CotarFreteItemDto[];
     cepDestino: string;
+    bairro?: string;
+    cidade?: string;
+    uf?: string;
+    retornoEntregador?: boolean;
 }
