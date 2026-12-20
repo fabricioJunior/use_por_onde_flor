@@ -3,6 +3,14 @@
     <p>Agora você já pode acompanhar seus pedidos e finalizar compras mais
         rápido no site. Toda vez que realizar uma compra solicite ao caixa ou
         atendente a pontuação no seu cartão fidelidade.</p>
+    @if (emailEnviado) {
+    <p class="aviso-email">Enviamos um e-mail de confirmação{{ email ? ' para ' + email : '' }}.
+        Abra a mensagem e clique no link para ativar sua conta. Se não
+        encontrar, veja também a caixa de spam.</p>
+    } @else {
+    <p class="aviso-email">Não conseguimos enviar o e-mail de confirmação agora.
+        Entre na sua conta e toque em "Reenviar e-mail de confirmação".</p>
+    }
 </div>
 <div class="row">
     <app-filled-button [label]="'Login'"

@@ -90,10 +90,11 @@ export class SenhaComponent implements OnInit {
             dataNascimento: this.formatDateFromParts(ano, mes, dia),
             telefone: this.formGroup.get('telefone')?.value,
             empresaId: this.empresaId,
-        }).subscribe((value) => {
+        }).subscribe((value: any) => {
             this.loading.set(false);
+            const email = this.formGroup.get('email')?.value;
             this.cadastroComponent.limparDraftCadastro();
-            this.router.navigate(['/cadastro/fim']);
+            this.router.navigate(['/cadastro/fim'], { state: { email, emailEnviado: value?.emailVerificacaoEnviado } });
         });
 
     }
