@@ -167,7 +167,17 @@
                         <button type="button" class="opcao frete" [class.ativo]="freteSelecionado()?.serviceId === opcao.serviceId"
                             (click)="selecionarFrete(opcao)">
                             <span>{{ tituloFrete(opcao) }}</span>
-                            <span>{{ formatarPreco(opcao.customPrice ?? opcao.price) }} · {{ prazoFrete(opcao) }}</span>
+                            <span>
+                                @if (opcao.freteGratis) {
+                                <s>{{ formatarPreco(opcao.precoOriginal) }}</s> Grátis
+                                } @else {
+                                {{ formatarPreco(precoFrete(opcao)) }}
+                                }
+                                · {{ prazoFrete(opcao) }}
+                            </span>
+                            @if (!opcao.freteGratis && (opcao.falta ?? 0) > 0) {
+                            <small class="frete-falta">Faltam {{ formatarPreco(opcao.falta) }} para frete grátis</small>
+                            }
                         </button>
                         }
                     </div>
@@ -256,7 +266,7 @@
             @if (freteSelecionado(); as frete) {
             <div class="checkout-resumo-linha">
                 <span>Frete ({{ frete.carrier }})</span>
-                <span>{{ formatarPreco(frete.customPrice ?? frete.price) }}</span>
+                <span>{{ frete.freteGratis ? 'Grátis' : formatarPreco(precoFrete(frete)) }}</span>
             </div>
             }
 

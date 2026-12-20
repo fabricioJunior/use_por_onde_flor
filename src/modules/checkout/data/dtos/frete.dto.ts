@@ -9,6 +9,10 @@ export interface OpcaoFreteDto {
     deliveryTime: number;
     customDeliveryTime?: number;
     raw?: unknown;
+    // Só quando há regra de frete grátis pro canal e-commerce (o servidor decide e recalcula; reenviar a opção exata).
+    freteGratis?: boolean;
+    precoOriginal?: number;
+    falta?: number;
 }
 
 export interface CotarFreteItemDto {
