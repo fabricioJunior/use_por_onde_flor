@@ -20,7 +20,7 @@ import { EnderecoDto } from "../../../data/dtos/endereco.dto";
 import { CheckoutCobrancaDto, ModalidadeEntregaPedido } from "../../../data/dtos/checkout.dto";
 import { CepLocalService } from "../../../../core/cep/cep-local.service";
 import { OpcaoFreteDto } from "../../../data/dtos/frete.dto";
-import { ehMotoboy, prazoFrete, tituloFrete } from "../../../data/dtos/frete.util";
+import { ehMotoboy, prazoFrete, precoFrete, tituloFrete } from "../../../data/dtos/frete.util";
 import { Coordenadas, GeolocalizacaoService } from "../../../../core/geolocalizacao/geolocalizacao.service";
 import { ButtonComponent } from "../../../../loja/presentation/components/ui/button/button.component";
 import { HeaderComponent } from "../../../../loja/presentation/components/header/header.component";
@@ -28,6 +28,7 @@ import { PedidosService } from "../../../../pedidos/services/pedidos.service";
 import { descricaoVariacao } from "../../../../loja/presentation/utils/variacao-apresentacao.util";
 import { FilledButtonComponent } from "../../../../core/common_components/filled.button.component";
 import { PofLoaderComponent } from "../../../../core/common_components/pof_loader/pof.loader.component";
+import { CampanhaService } from "../../../../core/campanha/campanha.service";
 import { MetaPixelService } from "../../../../core/meta-pixel/meta-pixel.service";
 import { ConfirmarContatoComponent, FonteContato } from "../../../../core/common_components/confirmar_contato/confirmar-contato.component";
 import { telefoneBrValidator } from "../../../../core/telefone-br";
@@ -138,6 +139,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
     private ultimaCotacao = '';
     prazoFrete = prazoFrete;
     tituloFrete = tituloFrete;
+    precoFrete = precoFrete;
     ehMotoboy = ehMotoboy;
     retornoEntregador = signal(false);
     localizacao = signal<Coordenadas | null>(null);
@@ -147,7 +149,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
 
     valorFrete = computed(() => {
         const frete = this.freteSelecionado();
-        return frete ? frete.customPrice ?? frete.price : 0;
+        return frete ? precoFrete(frete) : 0;
     });
 
     total = computed(() =>
@@ -189,6 +191,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
         private http: HttpClient,
         public router: Router,
         private metaPixel: MetaPixelService,
+        private campanha: CampanhaService,
         private cepLocal: CepLocalService,
         private contatoDataSource: ContatoDataSource,
         private geolocalizacao: GeolocalizacaoService,
@@ -298,6 +301,10 @@ export class CheckoutPage implements OnInit, OnDestroy {
 
             // InitiateCheckout: o cliente chegou ao checkout com itens. (Não é compra: Purchase só sai depois
             // que o backend confirma o pagamento.)
+            this.campanha.registrar({
+                evento: 'checkout_iniciado',
+                valor: itens.reduce((soma, item) => soma + (item.valorPromocional ?? item.valor ?? 0) * (item.quantidade ?? 0), 0),
+            });
             void this.metaPixel.initiateCheckout(
                 itens.map((item) => ({ produtoId: item.produtoId!, quantidade: item.quantidade ?? 0, valor: item.valorPromocional ?? item.valor ?? 0 })),
             );
@@ -466,7 +473,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
             } else if (opcoes.length === 1) {
                 this.freteSelecionado.set(opcoes[0]);
             } else if (opcoes.length === 0) {
-                this.erroFrete.set('Nenhuma opção de frete disponível para esse CEP.');
+                this.erroFrete.set('Nenhuma opção de entrega para esse CEP. Fale com a gente pelo WhatsApp.');
             }
         } catch (error) {
             console.error('Erro ao cotar frete', error);
@@ -738,6 +745,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
                 formaDePagamentoId: this.formaPagamentoSelecionadaId() ?? undefined,
                 // cookies do Pixel (_fbp/_fbc): ajudam a Meta a casar o Purchase do servidor com o do navegador
                 rastreio: this.metaPixel.dadosDeRastreio(),
+                ...this.campanha.dadosParaPedido(),
             }));
 
             this.carrinhoFacadeService.limparLocal();

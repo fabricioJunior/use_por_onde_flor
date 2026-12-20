@@ -45,6 +45,9 @@ export interface CheckoutRequestDto {
     codigoCupom?: string;
     // Cookies do Pixel da Meta (_fbp/_fbc), só se o Pixel está ativo -- ver MetaPixelService.dadosDeRastreio().
     rastreio?: { fbp?: string; fbc?: string };
+    // Atribuição de campanha (ver CampanhaService); o servidor grava a venda.
+    campanhaToken?: string;
+    dispositivoId?: string;
 }
 
 export interface CheckoutCobrancaDto {

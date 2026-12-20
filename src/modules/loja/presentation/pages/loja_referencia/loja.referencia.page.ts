@@ -10,6 +10,7 @@ import { EcommerceReferenciaDto, EcommerceReferenciaProdutoDto } from "../../../
 import { ReferenciaMidiaDto } from "../../../../referencias/data/referencia.data.source";
 import { CheckoutDataSource } from "../../../../checkout/data/checkout.data.source";
 import { OpcaoFreteDto } from "../../../../checkout/data/dtos/frete.dto";
+import { CampanhaService } from "../../../../core/campanha/campanha.service";
 import { MetaPixelService } from "../../../../core/meta-pixel/meta-pixel.service";
 import { LOJA_CONFIG } from "../../../config/loja.config";
 import { PromocaoPrecoService } from "../../../services/promocao-preco.service";
@@ -89,6 +90,7 @@ export class LojaReferenciaPage implements OnInit {
         private promocaoPrecoService: PromocaoPrecoService,
         private sacola: SacolaService,
         private metaPixel: MetaPixelService,
+        private campanha: CampanhaService,
         private cepLocal: CepLocalService,
     ) { }
 
@@ -158,6 +160,7 @@ export class LojaReferenciaPage implements OnInit {
                 new Map(formasPagamento.map((f) => [f.formaDePagamentoId, f.descricao])),
             ));
 
+            this.campanha.registrar({ evento: 'produto_visto', referenciaId: referencia.referenciaId });
             this.metaPixel.viewContent({
                 contentIds: [(referencia.idExterno ?? '').trim() || String(referencia.referenciaId)],
                 contentType: 'product_group',
@@ -432,6 +435,7 @@ export class LojaReferenciaPage implements OnInit {
         this.adicionando.set(true);
         try {
             await this.sacola.adicionar(produto.produtoId, this.quantidade());
+            this.campanha.registrar({ evento: 'carrinho_add', produtoId: produto.produtoId, valor: this.preco() });
             void this.metaPixel.addToCart([
                 {
                     produtoId: produto.produtoId,
