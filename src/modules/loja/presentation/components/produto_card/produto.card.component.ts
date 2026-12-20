@@ -6,6 +6,7 @@ import { EcommerceReferenciaDto, EcommerceReferenciaProdutoDto } from "../../../
 import { LojaDataSource } from "../../../data/loja.data.source";
 import { SacolaService } from "../../../services/sacola.service";
 import { formatarPreco, textoParcelamento } from "../../../services/preco.apresentacao.util";
+import { CampanhaService } from "../../../../core/campanha/campanha.service";
 import { MetaPixelService } from "../../../../core/meta-pixel/meta-pixel.service";
 
 // Card de produto do handoff (README 1.6): foto 3:4 com grafismo, selo, nome, preço, parcelamento,
@@ -38,6 +39,7 @@ export class ProdutoCardComponent {
         private sacola: SacolaService,
         private router: Router,
         private metaPixel: MetaPixelService,
+        private campanha: CampanhaService,
     ) { }
 
     // Preço grande = o do cartão (ou o sem forma específica). O do Pix, quando melhor, vai na
@@ -150,6 +152,7 @@ export class ProdutoCardComponent {
 
     private async adicionar(produto: EcommerceReferenciaProdutoDto): Promise<void> {
         await this.sacola.adicionar(produto.produtoId, 1);
+        this.campanha.registrar({ evento: 'carrinho_add', produtoId: produto.produtoId, valor: this.preco });
         void this.metaPixel.addToCart([
             { produtoId: produto.produtoId, idExterno: produto.idExterno, quantidade: 1, valor: this.preco },
         ]);
