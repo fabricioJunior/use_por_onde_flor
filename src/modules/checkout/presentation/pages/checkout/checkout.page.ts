@@ -20,12 +20,15 @@ import { EnderecoDto } from "../../../data/dtos/endereco.dto";
 import { CheckoutCobrancaDto, ModalidadeEntregaPedido } from "../../../data/dtos/checkout.dto";
 import { CepLocalService } from "../../../../core/cep/cep-local.service";
 import { OpcaoFreteDto } from "../../../data/dtos/frete.dto";
+import { ehMotoboy, prazoFrete, precoFrete, tituloFrete } from "../../../data/dtos/frete.util";
+import { Coordenadas, GeolocalizacaoService } from "../../../../core/geolocalizacao/geolocalizacao.service";
 import { ButtonComponent } from "../../../../loja/presentation/components/ui/button/button.component";
 import { HeaderComponent } from "../../../../loja/presentation/components/header/header.component";
 import { PedidosService } from "../../../../pedidos/services/pedidos.service";
 import { descricaoVariacao } from "../../../../loja/presentation/utils/variacao-apresentacao.util";
 import { FilledButtonComponent } from "../../../../core/common_components/filled.button.component";
 import { PofLoaderComponent } from "../../../../core/common_components/pof_loader/pof.loader.component";
+import { CampanhaService } from "../../../../core/campanha/campanha.service";
 import { MetaPixelService } from "../../../../core/meta-pixel/meta-pixel.service";
 import { ConfirmarContatoComponent, FonteContato } from "../../../../core/common_components/confirmar_contato/confirmar-contato.component";
 import { telefoneBrValidator } from "../../../../core/telefone-br";
@@ -85,6 +88,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
     private timerPagamento?: ReturnType<typeof setInterval>;
     private expiraEmMs?: number;
     private expirandoPedido = false;
+    private pedirLocalizacaoPorWhats = false;
     // Referência da popup de checkout hospedado (InfinityPay/cartão, ver finalizar()) -- fechamos
     // nós mesmos quando o pagamento confirma ou o timer expira, "noopener" não impede isso porque
     // a referência é nossa (do lado que abriu), só bloqueia a popup de nos acessar de volta.
@@ -132,11 +136,20 @@ export class CheckoutPage implements OnInit, OnDestroy {
     freteSelecionado = signal<OpcaoFreteDto | null>(null);
     carregandoFrete = signal(false);
     erroFrete = signal('');
-    private ultimoCepCotado = '';
+    private ultimaCotacao = '';
+    prazoFrete = prazoFrete;
+    tituloFrete = tituloFrete;
+    precoFrete = precoFrete;
+    ehMotoboy = ehMotoboy;
+    retornoEntregador = signal(false);
+    localizacao = signal<Coordenadas | null>(null);
+    // true depois de tentar e não conseguir (negado/indisponível) -- mostra a orientação do WhatsApp.
+    localizacaoFalhou = signal(false);
+    obtendoLocalizacao = signal(false);
 
     valorFrete = computed(() => {
         const frete = this.freteSelecionado();
-        return frete ? frete.customPrice ?? frete.price : 0;
+        return frete ? precoFrete(frete) : 0;
     });
 
     total = computed(() =>
@@ -178,8 +191,10 @@ export class CheckoutPage implements OnInit, OnDestroy {
         private http: HttpClient,
         public router: Router,
         private metaPixel: MetaPixelService,
+        private campanha: CampanhaService,
         private cepLocal: CepLocalService,
         private contatoDataSource: ContatoDataSource,
+        private geolocalizacao: GeolocalizacaoService,
     ) {
         this.autenticado = this.autenticacaoService.estaAutenticado();
         if (this.autenticado) {
@@ -213,9 +228,11 @@ export class CheckoutPage implements OnInit, OnDestroy {
 
         // Só recalcula quando o CEP muda de verdade (não em toda tecla de logradouro/número/etc) --
         // evita chamada à toa a cada alteração irrelevante do formulário.
-        this.enderecoForm.get('cep')!.valueChanges
-            .pipe(debounceTime(600), distinctUntilChanged())
-            .subscribe((cep) => this.calcularFrete(cep));
+        // Cotação também depende de bairro/cidade/UF (motoboy); a chave em calcularFrete evita
+        // recotar (e loop) quando nada relevante mudou.
+        this.enderecoForm.valueChanges
+            .pipe(debounceTime(600))
+            .subscribe(() => this.calcularFrete());
 
         this.enderecoForm.get('cep')!.valueChanges
             .pipe(debounceTime(600), distinctUntilChanged())
@@ -284,6 +301,10 @@ export class CheckoutPage implements OnInit, OnDestroy {
 
             // InitiateCheckout: o cliente chegou ao checkout com itens. (Não é compra: Purchase só sai depois
             // que o backend confirma o pagamento.)
+            this.campanha.registrar({
+                evento: 'checkout_iniciado',
+                valor: itens.reduce((soma, item) => soma + (item.valorPromocional ?? item.valor ?? 0) * (item.quantidade ?? 0), 0),
+            });
             void this.metaPixel.initiateCheckout(
                 itens.map((item) => ({ produtoId: item.produtoId!, quantidade: item.quantidade ?? 0, valor: item.valorPromocional ?? item.valor ?? 0 })),
             );
@@ -357,19 +378,30 @@ export class CheckoutPage implements OnInit, OnDestroy {
             this.enderecoForm.get('cep')!.setValue(`${salvo.slice(0, 5)}-${salvo.slice(5)}`);
         }
 
-        const cepAtual = this.mostrarNovoEndereco()
-            ? this.enderecoForm.get('cep')!.value
-            : this.enderecos().find((endereco) => endereco.id === this.enderecoSelecionadoId())?.cep;
-        this.calcularFrete(cepAtual);
+        this.calcularFrete();
     }
 
     selecionarEndereco(endereco: EnderecoDto): void {
         this.enderecoSelecionadoId.set(endereco.id!);
-        this.calcularFrete(endereco.cep);
+        this.calcularFrete();
     }
 
     selecionarFrete(opcao: OpcaoFreteDto): void {
         this.freteSelecionado.set(opcao);
+    }
+
+    // Marcar/desmarcar muda o adicional de retorno -> recota (a opção selecionada é refeita).
+    alternarRetorno(marcado: boolean): void {
+        this.retornoEntregador.set(marcado);
+        this.calcularFrete();
+    }
+
+    async compartilharLocalizacao(): Promise<void> {
+        this.obtendoLocalizacao.set(true);
+        const coords = await this.geolocalizacao.obter();
+        this.localizacao.set(coords);
+        this.localizacaoFalhou.set(!coords);
+        this.obtendoLocalizacao.set(false);
     }
 
     /** Só dígitos, no formato 00000-000 (mesma máscara da página do produto). */
@@ -378,13 +410,29 @@ export class CheckoutPage implements OnInit, OnDestroy {
         this.enderecoForm.get('cep')!.setValue(digitos.length > 5 ? `${digitos.slice(0, 5)}-${digitos.slice(5)}` : digitos);
     }
 
-    private async calcularFrete(cepBruto: string | null | undefined): Promise<void> {
-        const cep = (cepBruto ?? '').trim();
+    // Endereço em uso: formulário (guest/novo endereço) ou endereço salvo selecionado.
+    private enderecoAtual(): { cep?: string; bairro?: string; municipio?: string; uf?: string } {
+        if (this.mostrarNovoEndereco() || !this.autenticado) {
+            return this.enderecoForm.getRawValue();
+        }
+        return this.enderecos().find((endereco) => endereco.id === this.enderecoSelecionadoId()) ?? {};
+    }
+
+    private async calcularFrete(): Promise<void> {
+        if (this.modalidadeEntrega() !== 'entrega') {
+            return;
+        }
+        const endereco = this.enderecoAtual();
+        const cep = (endereco.cep ?? '').trim();
+        const bairro = (endereco.bairro ?? '').trim() || undefined;
+        const cidade = (endereco.municipio ?? '').trim() || undefined;
+        const uf = (endereco.uf ?? '').trim() || undefined;
+        const retornoEntregador = this.retornoEntregador();
         this.erroFrete.set('');
 
         if (!CEP_VALIDO.test(cep)) {
             // Sem isto, voltar ao último CEP cotado cai no "mesmo CEP" abaixo e o frete nunca reaparece.
-            this.ultimoCepCotado = '';
+            this.ultimaCotacao = '';
             this.opcoesFrete.set([]);
             this.freteSelecionado.set(null);
             return;
@@ -392,27 +440,40 @@ export class CheckoutPage implements OnInit, OnDestroy {
 
         this.cepLocal.salvar(cep);
 
-        if (cep === this.ultimoCepCotado) {
+        const chave = [cep, bairro, cidade, uf, retornoEntregador].join('|');
+        if (chave === this.ultimaCotacao) {
             return;
         }
-        this.ultimoCepCotado = cep;
+        this.ultimaCotacao = chave;
 
         if (this.itens().length === 0) {
             return;
         }
 
         this.carregandoFrete.set(true);
+        const anterior = this.freteSelecionado()?.serviceId;
         this.freteSelecionado.set(null);
         try {
             const opcoes = await firstValueFrom(this.checkoutDataSource.cotarFrete({
                 itens: this.itens().map((item) => ({ produtoId: item.produtoId!, quantidade: item.quantidade! })),
                 cepDestino: cep,
+                bairro,
+                cidade,
+                uf,
+                retornoEntregador: retornoEntregador || undefined,
             }));
             this.opcoesFrete.set(opcoes);
-            if (opcoes.length === 1) {
+            if (!opcoes.some(ehMotoboy)) {
+                this.retornoEntregador.set(false);
+                this.ultimaCotacao = '';
+            }
+            const mantida = opcoes.find((o) => o.serviceId === anterior);
+            if (mantida) {
+                this.freteSelecionado.set(mantida);
+            } else if (opcoes.length === 1) {
                 this.freteSelecionado.set(opcoes[0]);
             } else if (opcoes.length === 0) {
-                this.erroFrete.set('Nenhuma opção de frete disponível para esse CEP.');
+                this.erroFrete.set('Nenhuma opção de entrega para esse CEP. Fale com a gente pelo WhatsApp.');
             }
         } catch (error) {
             console.error('Erro ao cotar frete', error);
@@ -687,6 +748,10 @@ export class CheckoutPage implements OnInit, OnDestroy {
             // apollo-api). Só omite (backend usa o carrinho persistido) no checkout normal logado.
             const enviarItensExplicitos = !this.autenticado || !!this.compraDireta;
 
+            const motoboy = this.modalidadeEntrega() === 'entrega' && ehMotoboy(this.freteSelecionado());
+            // Motoboy sem coordenadas: confirmação do pedido oferece enviar a localização por WhatsApp.
+            this.pedirLocalizacaoPorWhats = motoboy && !this.localizacao();
+
             const resposta = await firstValueFrom(this.checkoutDataSource.finalizar({
                 itens: enviarItensExplicitos ? this.itens().map((item) => ({ produtoId: item.produtoId!, quantidade: item.quantidade! })) : undefined,
                 cliente: this.autenticado ? undefined : this.clienteForm.getRawValue() as any,
@@ -695,9 +760,15 @@ export class CheckoutPage implements OnInit, OnDestroy {
                 enderecoEntrega,
                 freteEscolhido: this.freteSelecionado() ?? undefined,
                 codigosCupom: this.codigosAplicados(),
+                ...(motoboy ? {
+                    retornoEntregador: this.retornoEntregador(),
+                    entregaLatitude: this.localizacao()?.latitude,
+                    entregaLongitude: this.localizacao()?.longitude,
+                } : {}),
                 formaDePagamentoId: this.formaPagamentoSelecionadaId() ?? undefined,
                 // cookies do Pixel (_fbp/_fbc): ajudam a Meta a casar o Purchase do servidor com o do navegador
                 rastreio: this.metaPixel.dadosDeRastreio(),
+                ...this.campanha.dadosParaPedido(),
             }));
 
             this.carrinhoFacadeService.limparLocal();
@@ -816,7 +887,11 @@ export class CheckoutPage implements OnInit, OnDestroy {
                 this.pararTimerPagamento();
                 this.fecharPopupPagamento();
                 this.router.navigate(['/pedidos', resposta.pedidoId], {
-                    queryParams: resposta.tokenAcesso ? { token: resposta.tokenAcesso, pago: '1' } : { pago: '1' },
+                    queryParams: {
+                        pago: '1',
+                        ...(resposta.tokenAcesso ? { token: resposta.tokenAcesso } : {}),
+                        ...(this.pedirLocalizacaoPorWhats ? { loc: '1' } : {}),
+                    },
                 });
                 return;
             }

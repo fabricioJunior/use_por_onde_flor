@@ -9,6 +9,11 @@ export interface OpcaoFreteDto {
     customPrice?: number;
     deliveryTime: number;
     customDeliveryTime?: number;
+    raw?: unknown;
+    // Só quando há regra de frete grátis pro canal e-commerce (o servidor decide e recalcula; reenviar a opção exata).
+    freteGratis?: boolean;
+    precoOriginal?: number;
+    falta?: number;
 }
 
 export interface CotarFreteItemDto {
@@ -19,4 +24,8 @@ export interface CotarFreteItemDto {
 export interface CotarFreteRequestDto {
     itens: CotarFreteItemDto[];
     cepDestino: string;
+    bairro?: string;
+    cidade?: string;
+    uf?: string;
+    retornoEntregador?: boolean;
 }
