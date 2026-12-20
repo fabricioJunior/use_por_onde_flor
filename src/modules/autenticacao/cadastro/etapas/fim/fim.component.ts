@@ -11,6 +11,10 @@ import { CadastroComponent } from "../../cadastro.component";
     imports: [FilledButtonComponent],
 })
 export class FimComponent {
+    // Vem do passo da senha via router state (some ao recarregar a página: aí o aviso fica genérico).
+    private readonly estado = typeof history !== 'undefined' ? history.state : null;
+    readonly email: string | null = this.estado?.email ?? null;
+    readonly emailEnviado: boolean = this.estado?.emailEnviado !== false;
 
     constructor(private router: Router, private cadastroComponent: CadastroComponent) {
 
