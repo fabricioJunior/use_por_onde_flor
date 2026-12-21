@@ -1,3 +1,4 @@
+import { FreteGratisAvisoComponent } from "../../../../core/localizacao/frete-gratis-aviso.component";
 import { CommonModule } from "@angular/common";
 import { Component, OnInit, signal } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
@@ -22,7 +23,7 @@ const LIMITE_BUSCA = 24;
 @Component({
     selector: 'loja-home-page',
     standalone: true,
-    imports: [CommonModule, HeaderComponent, HeroComponent, FooterComponent, VitrineComponent, ProdutoCardComponent],
+    imports: [FreteGratisAvisoComponent, CommonModule, HeaderComponent, HeroComponent, FooterComponent, VitrineComponent, ProdutoCardComponent],
     templateUrl: './loja.home.page.html',
     styleUrl: './loja.home.page.css',
 })
