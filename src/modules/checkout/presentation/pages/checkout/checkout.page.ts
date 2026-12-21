@@ -21,7 +21,7 @@ import { EnderecoDto } from "../../../data/dtos/endereco.dto";
 import { CheckoutCobrancaDto, ModalidadeEntregaPedido } from "../../../data/dtos/checkout.dto";
 import { CepLocalService } from "../../../../core/cep/cep-local.service";
 import { OpcaoFreteDto } from "../../../data/dtos/frete.dto";
-import { ehMotoboy, prazoFrete, precoFrete, tituloFrete } from "../../../data/dtos/frete.util";
+import { ehMotoboy, entregaACombinar, prazoFrete, precoFrete, tituloFrete } from "../../../data/dtos/frete.util";
 import { Coordenadas, GeolocalizacaoService } from "../../../../core/geolocalizacao/geolocalizacao.service";
 import { ButtonComponent } from "../../../../loja/presentation/components/ui/button/button.component";
 import { HeaderComponent } from "../../../../loja/presentation/components/header/header.component";
@@ -135,6 +135,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
 
     opcoesFrete = signal<OpcaoFreteDto[]>([]);
     freteSelecionado = signal<OpcaoFreteDto | null>(null);
+    aceitaEntregaSemFrete = signal(false);
     carregandoFrete = signal(false);
     erroFrete = signal('');
     private ultimaCotacao = '';
@@ -147,6 +148,8 @@ export class CheckoutPage implements OnInit, OnDestroy {
     // true depois de tentar e não conseguir (negado/indisponível) -- mostra a orientação do WhatsApp.
     localizacaoFalhou = signal(false);
     obtendoLocalizacao = signal(false);
+
+    freteACombinar = computed(() => entregaACombinar(this.aceitaEntregaSemFrete(), this.freteSelecionado()));
 
     valorFrete = computed(() => {
         const frete = this.freteSelecionado();
@@ -335,6 +338,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
             try {
                 const branding = await firstValueFrom(this.lojaDataSource.branding());
                 this.enderecoLoja.set(branding.endereco ?? null);
+                this.aceitaEntregaSemFrete.set(branding.aceitaEntregaSemFrete === true);
             } catch (brandingError) {
                 console.error('Erro ao consultar endereço da loja', brandingError);
                 this.enderecoLoja.set(null);
@@ -562,7 +566,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
             } else if (this.enderecoSelecionadoId() == null) {
                 pendencias.push('Selecione um endereço de entrega.');
             }
-            if (!this.freteSelecionado()) {
+            if (!this.freteSelecionado() && !this.aceitaEntregaSemFrete()) {
                 pendencias.push('Selecione uma opção de frete.');
             }
         }

@@ -177,7 +177,7 @@
                 <div class="checkout-frete">
                     @if (carregandoFrete()) {
                     <p class="checkout-hint">Calculando frete...</p>
-                    } @else if (erroFrete()) {
+                    } @else if (erroFrete() && !aceitaEntregaSemFrete()) {
                     <p class="checkout-aviso">{{ erroFrete() }}</p>
                     } @else if (opcoesFrete().length > 0) {
                     <div class="checkout-opcoes-frete">
@@ -217,6 +217,9 @@
                     }
                     } @else {
                     <p class="checkout-hint">Informe o CEP acima pra calcular o frete.</p>
+                    }
+                    @if (freteACombinar() && !carregandoFrete()) {
+                    <p class="checkout-hint">Entrega a combinar com a loja (sem taxa agora)</p>
                     }
                 </div>
                 }
@@ -276,6 +279,11 @@
             <div class="checkout-resumo-linha">
                 <span>Frete ({{ frete.carrier }})</span>
                 <span>{{ frete.freteGratis ? 'Grátis' : formatarPreco(precoFrete(frete)) }}</span>
+            </div>
+            } @else if (freteACombinar() && modalidadeEntrega() === 'entrega') {
+            <div class="checkout-resumo-linha">
+                <span>Frete</span>
+                <span>A combinar com a loja</span>
             </div>
             }
 
