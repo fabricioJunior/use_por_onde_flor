@@ -13,3 +13,6 @@ export function prazoFrete(opcao: OpcaoFreteDto): string {
 
 export const tituloFrete = (opcao: OpcaoFreteDto): string =>
     ehMotoboy(opcao) ? 'Entrega por motoboy' : `${opcao.carrier} - ${opcao.service}`;
+
+/** Loja que aceita entrega sem frete (`aceitaEntregaSemFrete`): sem opção escolhida, frete a combinar. */
+export const entregaACombinar = (aceitaSemFrete: boolean, escolhido: OpcaoFreteDto | null | undefined): boolean => aceitaSemFrete && !escolhido;

@@ -1,10 +1,16 @@
 import { OpcaoFreteDto } from './frete.dto';
-import { ehMotoboy, prazoFrete, precoFrete, tituloFrete } from './frete.util';
+import { ehMotoboy, entregaACombinar, prazoFrete, precoFrete, tituloFrete } from './frete.util';
 
 const motoboy: OpcaoFreteDto = { provider: 'motoboy', serviceId: 'motoboy', service: 'Entrega por motoboy', carrier: 'Motoboy', price: 13, deliveryTime: 0 };
 const correios: OpcaoFreteDto = { provider: 'melhor-envio', serviceId: '1', service: 'PAC', carrier: 'Correios', price: 20, deliveryTime: 5 };
 
 describe('frete.util', () => {
+    it('entrega a combinar só com flag ligada e sem frete escolhido', () => {
+        expect(entregaACombinar(true, null)).toBeTrue();
+        expect(entregaACombinar(true, correios)).toBeFalse();
+        expect(entregaACombinar(false, null)).toBeFalse();
+    });
+
     it('identifica motoboy', () => {
         expect(ehMotoboy(motoboy)).toBeTrue();
         expect(ehMotoboy(correios)).toBeFalse();
