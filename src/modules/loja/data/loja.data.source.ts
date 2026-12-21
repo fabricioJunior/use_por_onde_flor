@@ -156,6 +156,8 @@ export class LojaDataSource extends RemoteDataSourceBase<any> {
         descricao?: string;
         icone?: string;
         bannerImagem?: string;
+        // Ponto único da flag: loja aceita pedido de entrega sem opção de frete (ausente = false).
+        aceitaEntregaSemFrete?: boolean;
         endereco: {
             logradouro?: string;
             numero?: string;
