@@ -1,5 +1,5 @@
 import { OpcaoFreteDto } from './frete.dto';
-import { ehMotoboy, entregaACombinar, prazoFrete, precoFrete, tituloFrete } from './frete.util';
+import { aplicarFreteAlterado, interpretarFreteAlterado, mensagemFreteAlterado, ehMotoboy, entregaACombinar, prazoFrete, precoFrete, tituloFrete } from './frete.util';
 
 const motoboy: OpcaoFreteDto = { provider: 'motoboy', serviceId: 'motoboy', service: 'Entrega por motoboy', carrier: 'Motoboy', price: 13, deliveryTime: 0 };
 const correios: OpcaoFreteDto = { provider: 'melhor-envio', serviceId: '1', service: 'PAC', carrier: 'Correios', price: 20, deliveryTime: 5 };
@@ -37,5 +37,28 @@ describe('precoFrete', () => {
     it('pago usa customPrice ?? price', () => {
         expect(precoFrete({ ...base, price: 10 })).toBe(10);
         expect(precoFrete({ ...base, price: 10, customPrice: 8 })).toBe(8);
+    });
+
+    describe('frete alterado (409)', () => {
+        const corpo = { code: 'FRETE_ALTERADO', freteAtual: 25, freteInformado: 20, freteGratis: false, precoOriginal: null };
+
+        it('interpreta só 409 FRETE_ALTERADO', () => {
+            expect(interpretarFreteAlterado({ status: 409, error: corpo })).toEqual({ freteAtual: 25, freteInformado: 20, freteGratis: false, precoOriginal: null });
+            expect(interpretarFreteAlterado({ status: 409, error: { ...corpo, code: 'OUTRO' } })).toBeNull();
+            expect(interpretarFreteAlterado({ status: 400, error: corpo })).toBeNull();
+        });
+
+        it('mensagem dos 3 casos', () => {
+            const a = interpretarFreteAlterado({ status: 409, error: corpo })!;
+            expect(mensagemFreteAlterado(a)).toContain('mudou de');
+            expect(mensagemFreteAlterado({ ...a, freteAtual: 0, freteGratis: true })).toContain('frete grátis!');
+            expect(mensagemFreteAlterado({ ...a, freteInformado: 0 })).toContain('não vale mais');
+        });
+
+        it('opção atualizada reenvia preço novo', () => {
+            const a = interpretarFreteAlterado({ status: 409, error: corpo })!;
+            expect(precoFrete(aplicarFreteAlterado({ ...correios, customPrice: 18 }, a))).toBe(25);
+            expect(aplicarFreteAlterado(correios, a).price).toBe(25);
+        });
     });
 });
