@@ -21,7 +21,7 @@ import { EnderecoDto } from "../../../data/dtos/endereco.dto";
 import { CheckoutCobrancaDto, ModalidadeEntregaPedido } from "../../../data/dtos/checkout.dto";
 import { CepLocalService } from "../../../../core/cep/cep-local.service";
 import { OpcaoFreteDto } from "../../../data/dtos/frete.dto";
-import { ehMotoboy, entregaACombinar, prazoFrete, precoFrete, tituloFrete } from "../../../data/dtos/frete.util";
+import { aplicarFreteAlterado, ehMotoboy, entregaACombinar, interpretarFreteAlterado, mensagemFreteAlterado, prazoFrete, precoFrete, tituloFrete } from "../../../data/dtos/frete.util";
 import { Coordenadas, GeolocalizacaoService } from "../../../../core/geolocalizacao/geolocalizacao.service";
 import { ButtonComponent } from "../../../../loja/presentation/components/ui/button/button.component";
 import { HeaderComponent } from "../../../../loja/presentation/components/header/header.component";
@@ -803,6 +803,14 @@ export class CheckoutPage implements OnInit, OnDestroy {
     // específica (esgotado x em pagamento, com opção de aviso por e-mail); carrinho com vários
     // itens cai no genérico (o carrinho já deveria ter marcado o item antes de chegar aqui).
     private tratarErroFinalizar(error: unknown): void {
+        const freteAlterado = interpretarFreteAlterado(error);
+        const frete = this.freteSelecionado();
+        if (freteAlterado && frete) {
+            this.freteSelecionado.set(aplicarFreteAlterado(frete, freteAlterado));
+            this.erro.set(mensagemFreteAlterado(freteAlterado));
+            return;
+        }
+
         const corpo = (error as any)?.error;
         const itensIndisponiveis: { produtoId: number; status: 'esgotado' | 'em_pagamento' }[] | undefined = corpo?.itensIndisponiveis;
 
