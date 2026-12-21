@@ -1,3 +1,4 @@
+import { FreteGratisAvisoComponent } from "../../../../core/localizacao/frete-gratis-aviso.component";
 import { CommonModule } from "@angular/common";
 import { Component, OnInit, signal } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
@@ -17,7 +18,7 @@ const LIMITE = 24;
 @Component({
     selector: 'loja-lista-page',
     standalone: true,
-    imports: [CommonModule, RouterLink, HeaderComponent, FooterComponent, ProdutoCardComponent],
+    imports: [FreteGratisAvisoComponent, CommonModule, RouterLink, HeaderComponent, FooterComponent, ProdutoCardComponent],
     templateUrl: './loja.lista.page.html',
     styleUrl: './loja.lista.page.css',
 })

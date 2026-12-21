@@ -81,6 +81,7 @@
                     <span class="compra-parcelamento">{{ texto }}</span>
                     }
                 </div>
+                <frete-gratis-aviso></frete-gratis-aviso>
                 @if (precoAVista(); as aVista) {
                 <span class="compra-pix">{{ formatarPreco(aVista.valor) }} no {{ aVista.forma }}</span>
                 }

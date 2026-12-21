@@ -1,3 +1,4 @@
+import { FreteGratisAvisoComponent } from "../../../../core/localizacao/frete-gratis-aviso.component";
 import { CepLocalService } from '../../../../core/cep/cep-local.service';
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnInit, ViewChild, computed, signal } from "@angular/core";
@@ -28,7 +29,7 @@ import { normalizarNomeCor } from "../../utils/cor-apresentacao.util";
 @Component({
     selector: 'loja-referencia-page',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterLink, HeaderComponent, FooterComponent, VitrineComponent],
+    imports: [FreteGratisAvisoComponent, CommonModule, FormsModule, RouterLink, HeaderComponent, FooterComponent, VitrineComponent],
     templateUrl: './loja.referencia.page.html',
     styleUrl: './loja.referencia.page.css',
 })

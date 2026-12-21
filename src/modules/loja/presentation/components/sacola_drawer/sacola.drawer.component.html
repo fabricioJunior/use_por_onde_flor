@@ -24,6 +24,8 @@
     </div>
     }
 
+    <frete-gratis-aviso [subtotal]="sacola.subtotal()"></frete-gratis-aviso>
+
     <div class="sacola-itens pof-rail-vertical">
         @if (sacola.itens().length === 0) {
         <div class="sacola-vazia">
