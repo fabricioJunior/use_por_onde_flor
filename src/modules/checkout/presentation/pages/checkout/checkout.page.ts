@@ -1,3 +1,4 @@
+import { FreteGratisAvisoComponent } from "../../../../core/localizacao/frete-gratis-aviso.component";
 import { CommonModule } from "@angular/common";
 import { Component, OnDestroy, OnInit, ViewChild, computed, signal } from "@angular/core";
 import { HttpClient } from "@angular/common/http";
@@ -47,7 +48,7 @@ function cpfValidator(control: { value: string }) {
 @Component({
     selector: 'checkout-page',
     standalone: true,
-    imports: [CommonModule, RouterLink, ReactiveFormsModule, FormsModule, NgxMaskDirective, ClipboardModule, ButtonComponent, HeaderComponent, FilledButtonComponent, PofLoaderComponent, ConfirmarContatoComponent],
+    imports: [FreteGratisAvisoComponent, CommonModule, RouterLink, ReactiveFormsModule, FormsModule, NgxMaskDirective, ClipboardModule, ButtonComponent, HeaderComponent, FilledButtonComponent, PofLoaderComponent, ConfirmarContatoComponent],
     templateUrl: './checkout.page.html',
     styleUrl: './checkout.page.css',
     providers: [provideNgxMask()],
@@ -152,9 +153,11 @@ export class CheckoutPage implements OnInit, OnDestroy {
         return frete ? precoFrete(frete) : 0;
     });
 
-    total = computed(() =>
-        this.itens().reduce((soma, item) => soma + (item.valorPromocional ?? item.valor ?? 0) * (item.quantidade ?? 0), 0) + this.valorFrete(),
+    subtotalItens = computed(() =>
+        this.itens().reduce((soma, item) => soma + (item.valorPromocional ?? item.valor ?? 0) * (item.quantidade ?? 0), 0),
     );
+
+    total = computed(() => this.subtotalItens() + this.valorFrete());
 
     clienteForm: ReturnType<FormBuilder['group']>;
     enderecoForm: ReturnType<FormBuilder['group']>;

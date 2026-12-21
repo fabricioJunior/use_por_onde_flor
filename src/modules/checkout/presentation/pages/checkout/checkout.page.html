@@ -270,6 +270,8 @@
 
             <ng-container *ngTemplateOutlet="cupomTpl"></ng-container>
 
+            <frete-gratis-aviso [subtotal]="subtotalItens()"></frete-gratis-aviso>
+
             @if (freteSelecionado(); as frete) {
             <div class="checkout-resumo-linha">
                 <span>Frete ({{ frete.carrier }})</span>
