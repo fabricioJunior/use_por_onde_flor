@@ -22,6 +22,7 @@ import { HeaderComponent } from "../../components/header/header.component";
 import { FooterComponent } from "../../components/footer/footer.component";
 import { VitrineComponent } from "../../components/vitrine/vitrine.component";
 import { normalizarNomeCor } from "../../utils/cor-apresentacao.util";
+import { prazoFrete } from '../../../../checkout/data/dtos/frete.util';
 
 // Página de produto (README 2.1 a 2.7). Dados reais: referência, SKUs (cor/tamanho/estampa),
 // mídias públicas, promoção ativa e cotação de frete por CEP. Blocos sem fonte no backend
@@ -502,7 +503,7 @@ export class LojaReferenciaPage implements OnInit {
 
     prazoFrete(opcao: OpcaoFreteDto): string {
         const dias = opcao.customDeliveryTime ?? opcao.deliveryTime;
-        return dias === 1 ? '1 dia útil' : `${dias} dias úteis`;
+        return dias === 1 ? '1 dia útil' : prazoFrete(opcao);
     }
 
     // --- Diversos ---
