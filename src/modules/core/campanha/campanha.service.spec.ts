@@ -3,17 +3,16 @@ import { CampanhaService } from './campanha.service';
 
 describe('CampanhaService', () => {
     let service: CampanhaService;
-    let beacon: jasmine.Spy;
+    let envio: jasmine.Spy;
 
     beforeEach(() => {
         localStorage.clear();
         sessionStorage.clear();
-        beacon = jasmine.createSpy('sendBeacon').and.returnValue(true);
-        (navigator as any).sendBeacon = beacon;
+        envio = spyOn(window, 'fetch').and.resolveTo(new Response());
         service = TestBed.inject(CampanhaService);
     });
 
-    const corpo = async (i = 0) => JSON.parse(await (beacon.calls.argsFor(i)[1] as Blob).text());
+    const corpo = (i = 0) => JSON.parse(envio.calls.argsFor(i)[1].body);
 
     ['campanha', 'campaing', 'campaign'].forEach((p) =>
         it(`captura ?${p}`, () => {
@@ -41,16 +40,16 @@ describe('CampanhaService', () => {
     it('sem token não envia', () => {
         service.registrar({ evento: 'visita' });
         window.dispatchEvent(new Event('pagehide'));
-        expect(beacon).not.toHaveBeenCalled();
+        expect(envio).not.toHaveBeenCalled();
     });
 
-    it('envia eventos em lote no pagehide', async () => {
+    it('envia eventos em lote no pagehide', () => {
         service.capturar('/?campanha=a');
         service.registrar({ evento: 'visita' });
         service.registrar({ evento: 'carrinho_add', produtoId: 7, valor: 10 });
         window.dispatchEvent(new Event('pagehide'));
-        expect(beacon).toHaveBeenCalledTimes(1);
-        expect((await corpo()).eventos.length).toBe(2);
+        expect(envio).toHaveBeenCalledTimes(1);
+        expect(corpo().eventos.length).toBe(2);
     });
 
     it('visita só uma vez por sessão, exceto sempre', () => {
@@ -59,6 +58,6 @@ describe('CampanhaService', () => {
         service.visita();
         service.visita(true);
         window.dispatchEvent(new Event('pagehide'));
-        return corpo().then((c) => expect(c.eventos.length).toBe(2));
+        expect(corpo().eventos.length).toBe(2);
     });
 });
