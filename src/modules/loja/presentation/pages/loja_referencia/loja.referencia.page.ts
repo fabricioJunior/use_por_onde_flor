@@ -1,3 +1,4 @@
+import { FreteGratisAvisoComponent } from "../../../../core/localizacao/frete-gratis-aviso.component";
 import { CepLocalService } from '../../../../core/cep/cep-local.service';
 import { CommonModule } from "@angular/common";
 import { Component, ElementRef, OnInit, ViewChild, computed, signal } from "@angular/core";
@@ -10,6 +11,7 @@ import { EcommerceReferenciaDto, EcommerceReferenciaProdutoDto } from "../../../
 import { ReferenciaMidiaDto } from "../../../../referencias/data/referencia.data.source";
 import { CheckoutDataSource } from "../../../../checkout/data/checkout.data.source";
 import { OpcaoFreteDto } from "../../../../checkout/data/dtos/frete.dto";
+import { CampanhaService } from "../../../../core/campanha/campanha.service";
 import { MetaPixelService } from "../../../../core/meta-pixel/meta-pixel.service";
 import { LOJA_CONFIG } from "../../../config/loja.config";
 import { PromocaoPrecoService } from "../../../services/promocao-preco.service";
@@ -20,6 +22,7 @@ import { HeaderComponent } from "../../components/header/header.component";
 import { FooterComponent } from "../../components/footer/footer.component";
 import { VitrineComponent } from "../../components/vitrine/vitrine.component";
 import { normalizarNomeCor } from "../../utils/cor-apresentacao.util";
+import { prazoFrete } from '../../../../checkout/data/dtos/frete.util';
 
 // Página de produto (README 2.1 a 2.7). Dados reais: referência, SKUs (cor/tamanho/estampa),
 // mídias públicas, promoção ativa e cotação de frete por CEP. Blocos sem fonte no backend
@@ -27,7 +30,7 @@ import { normalizarNomeCor } from "../../utils/cor-apresentacao.util";
 @Component({
     selector: 'loja-referencia-page',
     standalone: true,
-    imports: [CommonModule, FormsModule, RouterLink, HeaderComponent, FooterComponent, VitrineComponent],
+    imports: [FreteGratisAvisoComponent, CommonModule, FormsModule, RouterLink, HeaderComponent, FooterComponent, VitrineComponent],
     templateUrl: './loja.referencia.page.html',
     styleUrl: './loja.referencia.page.css',
 })
@@ -89,6 +92,7 @@ export class LojaReferenciaPage implements OnInit {
         private promocaoPrecoService: PromocaoPrecoService,
         private sacola: SacolaService,
         private metaPixel: MetaPixelService,
+        private campanha: CampanhaService,
         private cepLocal: CepLocalService,
     ) { }
 
@@ -158,6 +162,7 @@ export class LojaReferenciaPage implements OnInit {
                 new Map(formasPagamento.map((f) => [f.formaDePagamentoId, f.descricao])),
             ));
 
+            this.campanha.registrar({ evento: 'produto_visto', referenciaId: referencia.referenciaId });
             this.metaPixel.viewContent({
                 contentIds: [(referencia.idExterno ?? '').trim() || String(referencia.referenciaId)],
                 contentType: 'product_group',
@@ -433,6 +438,7 @@ export class LojaReferenciaPage implements OnInit {
         this.adicionando.set(true);
         try {
             await this.sacola.adicionar(produto.produtoId, this.quantidade());
+            this.campanha.registrar({ evento: 'carrinho_add', produtoId: produto.produtoId, valor: this.preco() });
             void this.metaPixel.addToCart([
                 {
                     produtoId: produto.produtoId,
@@ -497,7 +503,7 @@ export class LojaReferenciaPage implements OnInit {
 
     prazoFrete(opcao: OpcaoFreteDto): string {
         const dias = opcao.customDeliveryTime ?? opcao.deliveryTime;
-        return dias === 1 ? '1 dia útil' : `${dias} dias úteis`;
+        return dias === 1 ? '1 dia útil' : prazoFrete(opcao);
     }
 
     // --- Diversos ---

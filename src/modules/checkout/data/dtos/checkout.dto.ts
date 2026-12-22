@@ -37,10 +37,17 @@ export interface CheckoutRequestDto {
     enderecoEntregaId?: number;
     enderecoEntrega?: CheckoutEnderecoInlineDto;
     freteEscolhido?: OpcaoFreteDto;
+    // Só motoboy: entregador precisa voltar (adicional) e localização opcional do cliente.
+    retornoEntregador?: boolean;
+    entregaLatitude?: number;
+    entregaLongitude?: number;
     formaDePagamentoId?: number;
     codigosCupom?: string[];
     // Cookies do Pixel da Meta (_fbp/_fbc), só se o Pixel está ativo -- ver MetaPixelService.dadosDeRastreio().
     rastreio?: { fbp?: string; fbc?: string };
+    // Atribuição de campanha (ver CampanhaService); o servidor grava a venda.
+    campanhaToken?: string;
+    dispositivoId?: string;
 }
 
 export interface CheckoutCobrancaDto {

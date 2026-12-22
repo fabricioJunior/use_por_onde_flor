@@ -11,6 +11,7 @@ import { OpcaoPagamentoPublicoDto, OpcoesPagamentoPublicoDto, PedidoDetalheDto, 
 import { ToastService } from "../../../../loja/presentation/components/ui/toast/toast.service";
 import { pedidoFoiEntregue, situacaoPedidoLabel } from "../../../utils/pedido-situacao.util";
 import { descricaoVariacao } from "../../../../loja/presentation/utils/variacao-apresentacao.util";
+import { LOJA_CONFIG } from "../../../../loja/config/loja.config";
 import { MetaPixelService } from "../../../../core/meta-pixel/meta-pixel.service";
 import { ConfirmarContatoComponent, FonteContato } from "../../../../core/common_components/confirmar_contato/confirmar-contato.component";
 
@@ -40,6 +41,8 @@ export class PedidoDetalhePage implements OnInit {
     opcoesPagamento = signal<OpcoesPagamentoPublicoDto | null>(null);
     escolhendoForma = signal(false);
     mostrandoOutrasFormas = signal(false);
+    // Motoboy sem localização compartilhada no checkout (?loc=1): oferece enviar pelo WhatsApp da loja.
+    whatsappLocalizacaoUrl = signal<string | null>(null);
 
     private id = 0;
     private token: string | null = null;
@@ -58,6 +61,12 @@ export class PedidoDetalhePage implements OnInit {
         this.id = id;
         this.token = token;
         this.pagamentoConcluido.set(this.route.snapshot.queryParamMap.get('pago') === '1');
+
+        const { numero } = LOJA_CONFIG.whatsapp;
+        if (numero && this.route.snapshot.queryParamMap.get('loc') === '1') {
+            const texto = `Olá! Segue minha localização para a entrega por motoboy do pedido #${id}.`;
+            this.whatsappLocalizacaoUrl.set(`https://wa.me/${numero}?text=${encodeURIComponent(texto)}`);
+        }
 
         try {
             // Link com token (pós-pagamento, compartilhável): busca pública, sem exigir login --

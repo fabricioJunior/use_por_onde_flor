@@ -1,3 +1,4 @@
+import { FreteGratisAvisoComponent } from "../../../../core/localizacao/frete-gratis-aviso.component";
 import { CommonModule } from "@angular/common";
 import { Component, computed } from "@angular/core";
 import { Router } from "@angular/router";
@@ -11,7 +12,7 @@ import { formatarPreco, progressoFreteGratis } from "../../../services/preco.apr
 @Component({
     selector: 'sacola-drawer',
     standalone: true,
-    imports: [CommonModule],
+    imports: [FreteGratisAvisoComponent, CommonModule],
     templateUrl: './sacola.drawer.component.html',
     styleUrl: './sacola.drawer.component.css',
 })
