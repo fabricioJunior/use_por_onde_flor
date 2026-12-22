@@ -86,10 +86,8 @@ export class CampanhaService {
         while (this.fila.length) {
             const corpo = JSON.stringify({ token: campanha.token, dispositivoId: campanha.dispositivoId, eventos: this.fila.splice(0, MAX_POR_LOTE) });
             try {
-                const blob = new Blob([corpo], { type: 'application/json' });
-                if (!navigator.sendBeacon?.(url, blob)) {
-                    void fetch(url, { method: 'POST', body: corpo, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => undefined);
-                }
+                // Sem sendBeacon: ele envia com credenciais e o CORS da API (`*`) bloqueia. keepalive sobrevive à saída da página.
+                void fetch(url, { method: 'POST', body: corpo, headers: { 'Content-Type': 'application/json' }, keepalive: true }).catch(() => undefined);
             } catch {
                 // descartado em silêncio
             }
