@@ -67,6 +67,12 @@
                     <button type="button" class="checkout-cupom-remover" (click)="removerCupom(cupom.codigo)" [disabled]="cotandoPreco()">Remover</button>
                 </div>
                 }
+                @for (cupom of cuponsDisponiveis(); track cupom.codigo) {
+                <div class="checkout-cupom-disponivel">
+                    <span>Cupom <strong>{{ cupom.codigo }}</strong> disponível@if (cupom.desconto) { (−{{ formatarPreco(cupom.desconto) }}) }</span>
+                    <button type="button" class="checkout-cupom-aplicar" (click)="aplicarCupomDisponivel(cupom.codigo)" [disabled]="cotandoPreco()">Aplicar</button>
+                </div>
+                }
                 <div class="checkout-cupom-form">
                     <input type="text" class="checkout-cupom-input" [placeholder]="cuponsAplicados().length ? 'Adicionar outro cupom' : 'Cupom de desconto'" maxlength="50" autocomplete="off"
                         [(ngModel)]="codigoCupomDigitado" [ngModelOptions]="{ standalone: true }" (keydown.enter)="aplicarCupom()" />

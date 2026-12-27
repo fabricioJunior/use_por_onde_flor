@@ -30,4 +30,5 @@ export interface CotarFreteRequestDto {
     retornoEntregador?: boolean;
     formaDePagamentoId?: number;
     codigosCupom?: string[];
+    documento?: string;
 }
