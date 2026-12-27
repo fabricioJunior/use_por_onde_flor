@@ -25,10 +25,10 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('use_por_onde_flor');
   });
 
-  it('should render title', () => {
+  it('should render the routed views', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, use_por_onde_flor');
+    expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 });
