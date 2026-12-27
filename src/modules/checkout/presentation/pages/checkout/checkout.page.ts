@@ -7,7 +7,7 @@ import { Router, RouterLink } from "@angular/router";
 import { ClipboardModule } from "@angular/cdk/clipboard";
 import { NgxMaskDirective, provideNgxMask } from "ngx-mask";
 import { cpf } from "cpf-cnpj-validator";
-import { debounceTime, distinctUntilChanged, firstValueFrom } from "rxjs";
+import { debounceTime, distinctUntilChanged, map, firstValueFrom } from "rxjs";
 import { CarrinhoFacadeService } from "../../../../carrinho/services/carrinho.facade.service";
 import { CarrinhoDataSource } from "../../../../carrinho/data/carrinho.data.source";
 import { CarrinhoItemViewDto } from "../../../../carrinho/data/dtos/carrinho-item-view.dto";
@@ -109,6 +109,8 @@ export class CheckoutPage implements OnInit, OnDestroy {
     codigoCupomDigitado = '';
     cuponsAplicados = signal<{ codigo: string; desconto?: number }[]>([]);
     cupomMensagem = signal('');
+    // Cupons que a loja quer oferecer e que dão desconto a este cliente (o backend decide).
+    cuponsDisponiveis = signal<{ codigo: string; desconto?: number }[]>([]);
     // Só feedback visual do botão "Copiar código" (cdkCopyToClipboard já faz a cópia de verdade) --
     // volta ao texto original depois de um tempo pra não ficar "Código copiado" pra sempre.
     codigoPixCopiado = signal(false);
@@ -232,6 +234,11 @@ export class CheckoutPage implements OnInit, OnDestroy {
             uf: ['', Validators.required],
         });
 
+        // Cupom de primeira compra depende do CPF: digitou ou trocou o CPF, revalida os cupons.
+        this.clienteForm.get('documento')!.valueChanges
+            .pipe(debounceTime(600), map(() => this.documentoVisitante()), distinctUntilChanged())
+            .subscribe(() => void this.atualizarPrecosPorFormaPagamento(this.formaPagamentoSelecionadaId() ?? undefined));
+
         // Só recalcula quando o CEP muda de verdade (não em toda tecla de logradouro/número/etc) --
         // evita chamada à toa a cada alteração irrelevante do formulário.
         // Cotação também depende de bairro/cidade/UF (motoboy); a chave em calcularFrete evita
@@ -328,8 +335,9 @@ export class CheckoutPage implements OnInit, OnDestroy {
                 this.formasPagamento.set(formas);
                 if (formas.length === 1) {
                     this.formaPagamentoSelecionadaId.set(formas[0].formaDePagamentoId);
-                    await this.atualizarPrecosPorFormaPagamento(formas[0].formaDePagamentoId);
                 }
+                // Cota já na entrada: é a cotação que traz os cupons disponíveis.
+                await this.atualizarPrecosPorFormaPagamento(this.formaPagamentoSelecionadaId() ?? undefined);
             } catch (formaPagamentoError) {
                 console.error('Erro ao consultar formas de pagamento', formaPagamentoError);
                 this.formasPagamento.set([]);
@@ -450,7 +458,8 @@ export class CheckoutPage implements OnInit, OnDestroy {
         // Forma de pagamento e cupom mudam o subtotal, e com ele o frete grátis.
         const formaDePagamentoId = this.formaPagamentoSelecionadaId() ?? undefined;
         const codigosCupom = this.codigosAplicados();
-        const chave = [cep, bairro, cidade, uf, retornoEntregador, formaDePagamentoId, codigosCupom].join('|');
+        const documento = codigosCupom ? this.documentoVisitante() : undefined;
+        const chave = [cep, bairro, cidade, uf, retornoEntregador, formaDePagamentoId, codigosCupom, documento].join('|');
         if (chave === this.ultimaCotacao) {
             return;
         }
@@ -473,6 +482,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
                 retornoEntregador: retornoEntregador || undefined,
                 formaDePagamentoId,
                 codigosCupom,
+                documento,
             }));
             // Resposta de uma cotação já substituída (troca rápida de forma/cupom): descarta.
             if (chave !== this.ultimaCotacao) {
@@ -605,11 +615,13 @@ export class CheckoutPage implements OnInit, OnDestroy {
                 itens: this.itens().map((item) => ({ produtoId: item.produtoId!, quantidade: item.quantidade! })),
                 formaDePagamentoId,
                 codigosCupom: this.codigosAplicados(),
+                documento: this.documentoVisitante(),
             }));
             this.itens.set(this.itens().map((item) => {
                 const precoItem = cotacao.itens.find((i) => i.produtoId === item.produtoId);
                 return precoItem ? { ...item, valor: precoItem.valor, valorPromocional: precoItem.valorPromocional } : item;
             }));
+            this.cuponsDisponiveis.set(cotacao.cuponsDisponiveis ?? []);
             // Cupom que deixou de valer (ex.: forma de pagamento com promoção maior) sai da lista com o motivo.
             const recusado = cotacao.cupons?.find((c) => !c.aplicado);
             if (recusado) {
@@ -629,9 +641,20 @@ export class CheckoutPage implements OnInit, OnDestroy {
         return cupom ? `Cupom ${cupom.codigo}: ${cupom.motivo ?? 'não pôde ser aplicado'}.` : 'Cupom não pôde ser aplicado.';
     }
 
+    // CPF do visitante (logado o backend já sabe quem é).
+    private documentoVisitante(): string | undefined {
+        const campo = this.clienteForm.get('documento')!;
+        return !this.autenticado && campo.valid ? String(campo.value) : undefined;
+    }
+
     private codigosAplicados(): string[] | undefined {
         const codigos = this.cuponsAplicados().map((c) => c.codigo);
         return codigos.length ? codigos : undefined;
+    }
+
+    async aplicarCupomDisponivel(codigo: string): Promise<void> {
+        this.codigoCupomDigitado = codigo;
+        await this.aplicarCupom();
     }
 
     async aplicarCupom(): Promise<void> {
@@ -650,6 +673,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
                 itens: this.itens().map((item) => ({ produtoId: item.produtoId!, quantidade: item.quantidade! })),
                 formaDePagamentoId: this.formaPagamentoSelecionadaId() ?? undefined,
                 codigosCupom: [...this.cuponsAplicados().map((c) => c.codigo), codigo],
+                documento: this.documentoVisitante(),
             }));
             const novo = cotacao.cupons?.find((c) => c.codigo === codigo);
             if (!novo?.aplicado) {
@@ -668,6 +692,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
             }));
             this.cuponsAplicados.set(cotacao.cupons!.filter((c) => c.aplicado).map((c) => ({ codigo: c.codigo, desconto: c.desconto })));
             this.codigoCupomDigitado = '';
+            this.cuponsDisponiveis.set(cotacao.cuponsDisponiveis ?? []);
             void this.calcularFrete();
         } catch (error) {
             console.error('Erro ao validar cupom', error);
