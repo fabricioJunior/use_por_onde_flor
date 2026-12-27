@@ -28,4 +28,6 @@ export interface CotarFreteRequestDto {
     cidade?: string;
     uf?: string;
     retornoEntregador?: boolean;
+    formaDePagamentoId?: number;
+    codigosCupom?: string[];
 }

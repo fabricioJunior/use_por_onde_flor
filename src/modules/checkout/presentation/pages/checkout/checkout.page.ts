@@ -447,7 +447,10 @@ export class CheckoutPage implements OnInit, OnDestroy {
 
         this.cepLocal.salvar(cep);
 
-        const chave = [cep, bairro, cidade, uf, retornoEntregador].join('|');
+        // Forma de pagamento e cupom mudam o subtotal, e com ele o frete grátis.
+        const formaDePagamentoId = this.formaPagamentoSelecionadaId() ?? undefined;
+        const codigosCupom = this.codigosAplicados();
+        const chave = [cep, bairro, cidade, uf, retornoEntregador, formaDePagamentoId, codigosCupom].join('|');
         if (chave === this.ultimaCotacao) {
             return;
         }
@@ -468,7 +471,13 @@ export class CheckoutPage implements OnInit, OnDestroy {
                 cidade,
                 uf,
                 retornoEntregador: retornoEntregador || undefined,
+                formaDePagamentoId,
+                codigosCupom,
             }));
+            // Resposta de uma cotação já substituída (troca rápida de forma/cupom): descarta.
+            if (chave !== this.ultimaCotacao) {
+                return;
+            }
             this.opcoesFrete.set(opcoes);
             if (!opcoes.some(ehMotoboy)) {
                 this.retornoEntregador.set(false);
@@ -612,6 +621,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
         } finally {
             this.cotandoPreco.set(false);
         }
+        await this.calcularFrete();
     }
 
     // "Cupom X: motivo" -- o backend manda o motivo sem o código do cupom.
@@ -658,6 +668,7 @@ export class CheckoutPage implements OnInit, OnDestroy {
             }));
             this.cuponsAplicados.set(cotacao.cupons!.filter((c) => c.aplicado).map((c) => ({ codigo: c.codigo, desconto: c.desconto })));
             this.codigoCupomDigitado = '';
+            void this.calcularFrete();
         } catch (error) {
             console.error('Erro ao validar cupom', error);
             this.cupomMensagem.set('Não foi possível validar o cupom agora. Tente novamente.');
