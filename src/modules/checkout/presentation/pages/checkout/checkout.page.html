@@ -192,11 +192,10 @@
                             (click)="selecionarFrete(opcao)">
                             <span>@if (opcao.carrierPicture) {<img [src]="opcao.carrierPicture" [alt]="opcao.carrier" height="18" loading="lazy" style="margin-right:6px;vertical-align:middle"> }{{ tituloFrete(opcao) }}</span>
                             <span>
-                                @if (opcao.freteGratis) {
-                                <s>{{ formatarPreco(opcao.precoOriginal) }}</s> Grátis
-                                } @else {
-                                {{ formatarPreco(precoFrete(opcao)) }}
+                                @if ((opcao.precoOriginal ?? 0) > precoFrete(opcao)) {
+                                <s>{{ formatarPreco(opcao.precoOriginal) }}</s>
                                 }
+                                {{ opcao.freteGratis ? 'Grátis' : formatarPreco(precoFrete(opcao)) }}
                                 · {{ prazoFrete(opcao) }}
                             </span>
                             @if (!opcao.freteGratis && (opcao.falta ?? 0) > 0) {
