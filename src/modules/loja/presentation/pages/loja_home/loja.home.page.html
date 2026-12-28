@@ -57,6 +57,7 @@
 <section class="pof-container home-busca">
     <h1 class="pof-titulo-secao">Resultados para "{{ busca() }}"</h1>
     @if (resultado().length) {
+    <loja-ordenacao></loja-ordenacao>
     <div class="home-grid">
         @for (referencia of resultado(); track referencia.id) {
         <produto-card [referencia]="referencia"></produto-card>

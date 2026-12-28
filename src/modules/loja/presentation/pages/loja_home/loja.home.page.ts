@@ -1,3 +1,4 @@
+import { OrdenacaoComponent } from "../../components/ordenacao/ordenacao.component";
 import { FreteGratisAvisoComponent } from "../../../../core/localizacao/frete-gratis-aviso.component";
 import { CommonModule } from "@angular/common";
 import { Component, OnInit, signal } from "@angular/core";
@@ -23,7 +24,7 @@ const LIMITE_BUSCA = 24;
 @Component({
     selector: 'loja-home-page',
     standalone: true,
-    imports: [FreteGratisAvisoComponent, CommonModule, HeaderComponent, HeroComponent, FooterComponent, VitrineComponent, ProdutoCardComponent],
+    imports: [OrdenacaoComponent, FreteGratisAvisoComponent, CommonModule, HeaderComponent, HeroComponent, FooterComponent, VitrineComponent, ProdutoCardComponent],
     templateUrl: './loja.home.page.html',
     styleUrl: './loja.home.page.css',
 })
@@ -36,6 +37,7 @@ export class LojaHomePage implements OnInit {
     vitrines = signal<VitrineHomeItemDto[]>([]);
 
     busca = signal('');
+    private ordem?: string;
     resultado = signal<EcommerceReferenciaDto[]>([]);
 
     constructor(
@@ -48,6 +50,7 @@ export class LojaHomePage implements OnInit {
     ngOnInit(): void {
         this.route.queryParamMap.subscribe(async (params) => {
             this.busca.set(params.get('q')?.trim() ?? '');
+            this.ordem = params.get('ordem') ?? undefined;
             await this.carregar();
         });
     }
@@ -81,7 +84,7 @@ export class LojaHomePage implements OnInit {
 
             if (this.busca()) {
                 const resposta = await firstValueFrom(
-                    this.lojaDataSource.listarReferencias(1, LIMITE_BUSCA, this.busca()),
+                    this.lojaDataSource.listarReferencias(1, LIMITE_BUSCA, this.busca(), undefined, undefined, this.ordem),
                 );
                 this.resultado.set(comPreco(resposta.items));
                 this.vitrines.set([]);

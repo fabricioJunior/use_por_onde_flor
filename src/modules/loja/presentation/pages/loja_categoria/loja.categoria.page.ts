@@ -1,8 +1,9 @@
+import { OrdenacaoComponent } from "../../components/ordenacao/ordenacao.component";
 import { CommonModule } from "@angular/common";
 import { Component, DestroyRef, ElementRef, OnInit, inject, signal, ViewChild } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { ActivatedRoute, Router, RouterLink } from "@angular/router";
-import { firstValueFrom } from "rxjs";
+import { combineLatest, firstValueFrom } from "rxjs";
 import { LojaDataSource } from "../../../data/loja.data.source";
 import { CategoriaDataSource } from "../../../data/categoria.data.source";
 import { CategoriaDto } from "../../../data/dtos/categoria.dto";
@@ -23,7 +24,7 @@ const LIMITE_POR_PAGINA = 24;
 @Component({
     selector: 'loja-categoria-page',
     standalone: true,
-    imports: [
+    imports: [OrdenacaoComponent, 
         CommonModule, RouterLink, ProdutoCardComponent, TracoComponent,
         HeaderComponent, FooterComponent,
     ],
@@ -41,6 +42,7 @@ export class LojaCategoriaPage implements OnInit {
     itensNoCarrinho = signal(0);
 
     private categoriaId = 0;
+    private ordem?: string;
     private mapaPromocoesPorReferencia = new Map<number, PromocaoDto>();
     private promocoesGerais: PromocaoDto[] = [];
     private nomesFormaPagamento = new Map<number, string>();
@@ -66,8 +68,9 @@ export class LojaCategoriaPage implements OnInit {
         // outro id -- o Angular reaproveita esta mesma instância (só o param
         // muda), então `ngOnInit` não roda de novo. Sem isso, o :id ficava
         // travado no primeiro valor e os chips pareciam não fazer nada.
-        this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+        combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(([params, query]) => {
             this.categoriaId = Number(params.get('id'));
+            this.ordem = query.get('ordem') ?? undefined;
             this.carregarDadosDaCategoria();
         });
     }
@@ -125,7 +128,7 @@ export class LojaCategoriaPage implements OnInit {
     private async carregarProdutos(): Promise<void> {
         try {
             const resposta = await firstValueFrom(
-                this.lojaDataSource.listarReferencias(1, LIMITE_POR_PAGINA, undefined, [this.categoriaId]),
+                this.lojaDataSource.listarReferencias(1, LIMITE_POR_PAGINA, undefined, [this.categoriaId], undefined, this.ordem),
             );
             this.referencias.set(resposta.items.map((referencia) => ({
                 ...referencia,
