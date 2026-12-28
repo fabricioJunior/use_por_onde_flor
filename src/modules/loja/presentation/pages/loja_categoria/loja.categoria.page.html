@@ -70,6 +70,7 @@
             <p>Ainda não há peças nesta categoria.</p>
         </div>
         } @else {
+        <loja-ordenacao></loja-ordenacao>
         <div class="loja-grid">
             @for (referencia of referencias(); track referencia.id) {
             <produto-card [referencia]="referencia" (abrir)="abrirReferencia(referencia)"

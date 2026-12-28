@@ -22,6 +22,7 @@
     } @else if (referencias().length === 0) {
     <p class="lista-estado">Nenhum produto nesta seleção no momento.</p>
     } @else {
+    <loja-ordenacao></loja-ordenacao>
     <div class="lista-grid">
         @for (referencia of referencias(); track referencia.id) {
         <produto-card [referencia]="referencia"></produto-card>

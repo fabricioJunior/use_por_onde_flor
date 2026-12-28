@@ -58,9 +58,12 @@ export class LojaDataSource extends RemoteDataSourceBase<any> {
     }
 
     listaReferencias(
-        listaId: number | string, page: number, limit: number, search?: string,
+        listaId: number | string, page: number, limit: number, search?: string, ordenacao?: string,
     ): Observable<PaginationDto<EcommerceReferenciaDto>> {
         const queryParameters: Record<string, string | number> = { page, limit };
+        if (ordenacao) {
+            queryParameters['ordenacao'] = ordenacao;
+        }
         if (search) {
             queryParameters['search'] = search;
         }
@@ -73,8 +76,12 @@ export class LojaDataSource extends RemoteDataSourceBase<any> {
 
     listarReferencias(
         page: number, limit: number, search?: string, categoriaIds?: number[], referenciaIds?: number[],
+        ordenacao?: string,
     ): Observable<PaginationDto<EcommerceReferenciaDto>> {
         const queryParameters: Record<string, string | number> = { page, limit };
+        if (ordenacao) {
+            queryParameters['ordenacao'] = ordenacao;
+        }
         if (search) {
             queryParameters['search'] = search;
         }
@@ -158,6 +165,7 @@ export class LojaDataSource extends RemoteDataSourceBase<any> {
         bannerImagem?: string;
         // Ponto único da flag: loja aceita pedido de entrega sem opção de frete (ausente = false).
         aceitaEntregaSemFrete?: boolean;
+        ordenacaoPadrao?: string;
         endereco: {
             logradouro?: string;
             numero?: string;

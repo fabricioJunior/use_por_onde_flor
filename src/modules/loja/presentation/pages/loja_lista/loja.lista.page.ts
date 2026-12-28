@@ -1,8 +1,9 @@
+import { OrdenacaoComponent } from "../../components/ordenacao/ordenacao.component";
 import { FreteGratisAvisoComponent } from "../../../../core/localizacao/frete-gratis-aviso.component";
 import { CommonModule } from "@angular/common";
 import { Component, OnInit, signal } from "@angular/core";
 import { ActivatedRoute, RouterLink } from "@angular/router";
-import { firstValueFrom } from "rxjs";
+import { combineLatest, firstValueFrom } from "rxjs";
 import { LojaDataSource } from "../../../data/loja.data.source";
 import { EcommerceReferenciaDto } from "../../../data/dtos/ecommerce-referencia.dto";
 import { ListaDetalheDto } from "../../../data/dtos/vitrine.dto";
@@ -18,7 +19,7 @@ const LIMITE = 24;
 @Component({
     selector: 'loja-lista-page',
     standalone: true,
-    imports: [FreteGratisAvisoComponent, CommonModule, RouterLink, HeaderComponent, FooterComponent, ProdutoCardComponent],
+    imports: [OrdenacaoComponent, FreteGratisAvisoComponent, CommonModule, RouterLink, HeaderComponent, FooterComponent, ProdutoCardComponent],
     templateUrl: './loja.lista.page.html',
     styleUrl: './loja.lista.page.css',
 })
@@ -31,6 +32,7 @@ export class LojaListaPage implements OnInit {
     temMais = signal(false);
 
     private listaId = '';
+    private ordem?: string;
     private pagina = 1;
 
     constructor(
@@ -40,8 +42,9 @@ export class LojaListaPage implements OnInit {
     ) { }
 
     ngOnInit(): void {
-        this.route.paramMap.subscribe(async (params) => {
+        combineLatest([this.route.paramMap, this.route.queryParamMap]).subscribe(async ([params, query]) => {
             this.listaId = params.get('id') ?? '';
+            this.ordem = query.get('ordem') ?? undefined;
             this.pagina = 1;
             this.referencias.set([]);
             await this.carregar();
@@ -56,7 +59,7 @@ export class LojaListaPage implements OnInit {
         try {
             const [lista, resposta, promocoes, formas] = await Promise.all([
                 firstValueFrom(this.lojaDataSource.listaDetalhe(this.listaId)),
-                firstValueFrom(this.lojaDataSource.listaReferencias(this.listaId, 1, LIMITE)),
+                firstValueFrom(this.lojaDataSource.listaReferencias(this.listaId, 1, LIMITE, undefined, this.ordem)),
                 firstValueFrom(this.lojaDataSource.promocoesAtivas()).catch(() => ({ items: [] })),
                 // Nome da forma distingue cartão (parcela) de Pix (à vista).
                 firstValueFrom(this.lojaDataSource.formaPagamento()).catch(() => []),
@@ -88,7 +91,7 @@ export class LojaListaPage implements OnInit {
         this.carregandoMais.set(true);
         try {
             const [resposta, promocoes] = await Promise.all([
-                firstValueFrom(this.lojaDataSource.listaReferencias(this.listaId, this.pagina + 1, LIMITE)),
+                firstValueFrom(this.lojaDataSource.listaReferencias(this.listaId, this.pagina + 1, LIMITE, undefined, this.ordem)),
                 firstValueFrom(this.lojaDataSource.promocoesAtivas()).catch(() => ({ items: [] })),
             ]);
             this.pagina += 1;
